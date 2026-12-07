@@ -201,9 +201,9 @@ two different models.
 
 ## `ggml.*` - transcribe.cpp, ggml on Metal
 
-Built from the release in `patches/transcribe.cpp/PIN` - 0.4.1 since
-2026-10-22. The measurements in this section were taken on 0.2.3 and have not
-been repeated on 0.4.x yet.
+Built from the release in `patches/transcribe.cpp/PIN` - 0.5.2 since
+2026-12-03 (0.4.1 from 2026-10-22). The measurements in this section were taken
+on 0.2.3 and have not been repeated on 0.4.x or 0.5.x yet.
 
 GGUF weights from handy-computer on Hugging Face, run through a vendored Swift
 wrapper over an xcframework.

@@ -1,34 +1,13 @@
 # Third-party licenses
 
-transcribe.cpp is MIT-licensed (see [`LICENSE`](LICENSE)). It vendors and links
-the third-party components below, each under its own permissive license. The
-authoritative license text for each ships in-tree at the path noted; copies are
-reproduced here for convenience.
-
-| Component | License | Vendored at | Pin |
-|-----------|---------|-------------|-----|
-| ggml      | MIT     | [`ggml/LICENSE`](ggml/LICENSE) | see [`ggml/UPSTREAM`](ggml/UPSTREAM) |
-| Silero VAD | MIT | [`src/third_party/silero_vad/LICENSE`](src/third_party/silero_vad/LICENSE) | see [`src/third_party/silero_vad/UPSTREAM`](src/third_party/silero_vad/UPSTREAM) |
-| miniz     | MIT     | [`src/third_party/miniz/LICENSE`](src/third_party/miniz/LICENSE) | see [`src/third_party/miniz/UPSTREAM`](src/third_party/miniz/UPSTREAM) |
-
-Prebuilt artifacts (the Swift xcframework, the native Python wheels, and the
-npm platform packages) carry these same texts alongside the binaries — see each
-binding's packaging for the bundled `LICENSE.ggml` / `LICENSE.miniz` / `LICENSE.silero_vad` files.
-
-Conversion-time tooling also includes `scripts/lib/phonon.py`, adapted from
-Fermion Research's Apache-2.0 container reader at
-`FermionResearch/Phonon-2@7e153e4054c0a10db6d47d6fff5c062d4c77c154`.
-Copyright 2026 Fermion Research. Modifications add strict record validation,
-pinned artifact handling and F32 conversion. Its license text is
-[`scripts/lib/phonon-LICENSE-Apache-2.0.txt`](scripts/lib/phonon-LICENSE-Apache-2.0.txt).
-It is not linked into native binaries. Model-weight attribution and licenses
-are separate; see [`docs/models/phonon-2.md`](docs/models/phonon-2.md).
-
----
+The prebuilt native artifact (`TranscribeCpp.xcframework`) statically links the
+following third-party code. Their license texts travel inside the xcframework
+(`LICENSE.ggml`, `LICENSE.miniz`, `LICENSE.silero_vad`) and are reproduced here.
 
 ## ggml
 
-The tensor library underlying transcribe.cpp. Vendored under `ggml/`.
+`libggml` (the tensor library underlying transcribe.cpp) is vendored and linked
+into the native artifact.
 
 ```
 MIT License
@@ -54,18 +33,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
----
-
 ## miniz
 
-A single-file deflate/inflate (zlib-subset) codec. transcribe.cpp uses it only
-for Whisper's temperature-fallback compression-ratio heuristic; it replaces the
-previous system-zlib dependency. Vendored under `src/third_party/miniz/`.
-
-miniz is MIT-licensed. (The comment block at the top of the amalgamated
-`miniz.c` / `miniz.h` still reads "public domain" — a stale artifact from the
-project's pre-relicensing history; upstream's current and authoritative license
-is the MIT text below, also shipped at `src/third_party/miniz/LICENSE`.)
+`miniz` (the vendored single-file deflate codec used for Whisper's
+compression-ratio heuristic) is compiled into the native artifact.
 
 ```
 Copyright 2013-2014 RAD Game Tools and Valve Software
@@ -92,14 +63,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
----
-
 ## Silero VAD
 
-The offline segmentation in `src/transcribe-vad.cpp` is
-translated from `silero_vad/utils_vad.py`, pinned to silero-vad 6.2.3. The
-authoritative text is `src/third_party/silero_vad/LICENSE`; native artifacts
-include it as `LICENSE.silero_vad`.
+The speech-segment policy, translated from silero-vad's
+`utils_vad.py`, is compiled into the native artifact.
 
 ```
 MIT License
@@ -124,3 +91,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+transcribe.cpp itself is MIT-licensed; see `LICENSE`.
