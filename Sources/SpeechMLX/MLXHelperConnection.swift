@@ -73,7 +73,9 @@ public final class MLXHelperConnection {
     private var writeFD: Int32
     private var errorFD: Int32
 
-    private var decoder = MLXFrameDecoder()
+    /// Payload limit 0: replies never carry one (see `decode(_:)`), so a reply that declares
+    /// any is refused from its header, before up to `defaultPayloadLimit` (256 MiB) is read.
+    private var decoder = MLXFrameDecoder(payloadLimit: 0)
     private var pending: [MLXFrame] = []
     private var readEnded = false
     /// A framing failure found while draining the last bytes of a dead helper.
