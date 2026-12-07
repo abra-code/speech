@@ -17,6 +17,9 @@ final class StubOrigin: URLProtocol, @unchecked Sendable {
         var status: Int?
         /// Sent with the response, as Hugging Face sends `X-Error-Code`.
         var headers: [String: String] = [:]
+        /// Answer a request for any other URL with a 302 to this one, as
+        /// Hugging Face sends a download to its storage hosts.
+        var redirectTo: URL? = nil
     }
 
     private static let lock = NSLock()
@@ -39,6 +42,15 @@ final class StubOrigin: URLProtocol, @unchecked Sendable {
         let (response, _) = Self.lock.withLock {
             Self.requests.append(self.request)
             return (Self.response, ())
+        }
+        if let target = response.redirectTo, request.url != target {
+            let redirect = HTTPURLResponse(
+                url: request.url!, statusCode: 302, httpVersion: "HTTP/1.1",
+                headerFields: ["Location": target.absoluteString])!
+            var next = request
+            next.url = target
+            client?.urlProtocol(self, wasRedirectedTo: next, redirectResponse: redirect)
+            return
         }
         let rangeHeader = request.value(forHTTPHeaderField: "Range")
         var start = 0
@@ -293,6 +305,86 @@ struct ResumableDownloadTests {
                         configuration: StubOrigin.configuration()) { _ in }
                 }
             }
+        }
+    }
+
+    @Test("a download follows a redirect to https")
+    func followsHTTPSRedirect() async throws {
+        try await Self.withScratch { directory in
+            let body = Self.makeBody(0xCC, count: 2048)
+            StubOrigin.serve(.init(body: body, redirectTo: URL(string: "https://cdn.example.com/blob")!))
+            let destination = directory.appendingPathComponent("model.gguf")
+            try await HuggingFace.download(
+                repo: "org/repo", file: "model-Q8_0.gguf", to: destination,
+                expectedSize: Int64(body.count), oid: "sha256:one",
+                configuration: StubOrigin.configuration()) { _ in }
+            #expect(try Data(contentsOf: destination) == body)
+        }
+    }
+
+    @Test("a download refuses a redirect to plain http")
+    func refusesHTTPRedirect() async throws {
+        try await Self.withScratch { directory in
+            let body = Self.makeBody(0xDD, count: 2048)
+            StubOrigin.serve(.init(body: body, redirectTo: URL(string: "http://cdn.example.com/blob")!))
+            let destination = directory.appendingPathComponent("model.gguf")
+            let error = await #expect(throws: SpeechError.self) {
+                try await HuggingFace.download(
+                    repo: "org/repo", file: "model-Q8_0.gguf", to: destination,
+                    expectedSize: Int64(body.count), oid: "sha256:one",
+                    configuration: StubOrigin.configuration()) { _ in }
+            }
+            #expect(error?.message.contains("which is not https") == true)
+            #expect(!FileManager.default.fileExists(atPath: destination.path))
+            #expect(!StubOrigin.recorded.contains { $0.url?.scheme == "http" })
+        }
+    }
+
+    @Test("a repository listing refuses a redirect to plain http")
+    func treeRefusesHTTPRedirect() async throws {
+        try await Self.withScratch { _ in
+            StubOrigin.serve(.init(body: Data("[]".utf8), redirectTo: URL(string: "http://mirror.example.com/tree")!))
+            let session = URLSession(configuration: StubOrigin.configuration())
+            let error = await #expect(throws: SpeechError.self) {
+                _ = try await HuggingFace.tree(repo: "org/repo", session: session)
+            }
+            #expect(error?.message.contains("which is not https") == true)
+        }
+    }
+
+    @Test("redirects keep the endpoint rule")
+    func redirectRule() {
+        let hub = URL(string: "https://huggingface.co/org/repo/resolve/main/m.gguf")!
+        let local = URL(string: "http://127.0.0.1:8080/org/repo/resolve/main/m.gguf")!
+        #expect(HuggingFace.isAcceptableRedirect(from: hub, to: URL(string: "https://cdn-lfs.hf.co/x")!))
+        #expect(!HuggingFace.isAcceptableRedirect(from: hub, to: URL(string: "http://cdn-lfs.hf.co/x")!))
+        #expect(!HuggingFace.isAcceptableRedirect(from: hub, to: URL(string: "http://localhost/x")!))
+        #expect(HuggingFace.isAcceptableRedirect(from: local, to: URL(string: "http://localhost:9000/x")!))
+        #expect(!HuggingFace.isAcceptableRedirect(from: local, to: URL(string: "http://example.com/x")!))
+        #expect(!HuggingFace.isAcceptableRedirect(from: hub, to: URL(string: "file:///etc/passwd")!))
+    }
+
+    @Test("a link at the partial file's name is not written through")
+    func partialFileLinkIsRefused() async throws {
+        try await Self.withScratch { directory in
+            let outside = directory.appendingPathComponent("outside.txt")
+            try Data("keep".utf8).write(to: outside)
+            let destination = directory.appendingPathComponent("model.gguf")
+            try FileManager.default.createSymbolicLink(
+                at: destination.appendingPathExtension("download"), withDestinationURL: outside)
+            // With a matching revision marker the partial file is kept for a
+            // resume, so the open itself is what must refuse the link. (Without
+            // one, the stale partial - link and all - is removed first.)
+            try Data("sha256:one".utf8).write(
+                to: destination.appendingPathExtension("download.oid"))
+            StubOrigin.serve(.init(body: Self.makeBody(0xEE, count: 1024)))
+            await #expect(throws: SpeechError.self) {
+                try await HuggingFace.download(
+                    repo: "org/repo", file: "model-Q8_0.gguf", to: destination,
+                    expectedSize: 1024, oid: "sha256:one",
+                    configuration: StubOrigin.configuration()) { _ in }
+            }
+            #expect(try Data(contentsOf: outside) == Data("keep".utf8))
         }
     }
 

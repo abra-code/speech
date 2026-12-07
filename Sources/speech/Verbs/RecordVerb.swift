@@ -102,7 +102,8 @@ func runRecord(_ globals: GlobalOptions, _ sink: EventSink, _ arguments: [String
     var destinationIsDirectory: ObjCBool = false
     if FileManager.default.fileExists(atPath: destination.path, isDirectory: &destinationIsDirectory) {
         // A directory is refused whatever --overwrite says: the replacement at
-        // the end is a removeItem, which would take the whole tree with it.
+        // the end is a rename over a file, which a directory would only fail
+        // after the whole recording had been made.
         guard !destinationIsDirectory.boolValue else {
             throw SpeechError.usage("\(destination.path) is a directory")
         }
@@ -203,10 +204,7 @@ func runRecord(_ globals: GlobalOptions, _ sink: EventSink, _ arguments: [String
     }
 
     do {
-        if FileManager.default.fileExists(atPath: destination.path) {
-            try FileManager.default.removeItem(at: destination)
-        }
-        try FileManager.default.moveItem(at: temporary, to: destination)
+        try replaceFileAtomically(at: destination, with: temporary)
     } catch {
         throw SpeechError.runtime(
             "the recording could not be moved to \(destination.path): \(error.localizedDescription)."

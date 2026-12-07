@@ -324,9 +324,20 @@ actor AppleEngine: TranscriptionEngine {
         if let scratchDirectory {
             directory = scratchDirectory
         } else {
-            directory = FileManager.default.temporaryDirectory
-                .appendingPathComponent("speech-apple-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            // mkdtemp: a name nobody can guess and mode 0700 from the start, so
+            // a temporary folder shared with other users (TMPDIR pointed at
+            // /tmp) cannot be prepared with a link or read while in use.
+            let template = FileManager.default.temporaryDirectory
+                .appendingPathComponent("speech-apple-XXXXXXXX", isDirectory: false).path
+            var buffer = Array(template.utf8CString)
+            guard mkdtemp(&buffer) != nil else {
+                throw SpeechError.runtime(
+                    "cannot create a scratch folder in \(FileManager.default.temporaryDirectory.path)")
+            }
+            // Read from the buffer, not mkdtemp's result: that pointer came from
+            // the `&buffer` conversion and is not valid after the call.
+            let made = buffer.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+            directory = URL(fileURLWithPath: made, isDirectory: true)
             scratchDirectory = directory
         }
         let url = directory.appendingPathComponent("\(UUID().uuidString).wav")

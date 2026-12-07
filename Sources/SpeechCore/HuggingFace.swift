@@ -69,6 +69,31 @@ public enum HuggingFace {
         }
     }
 
+    /// Whether a redirect from `original` to `target` may be followed.
+    ///
+    /// The endpoint rule above holds only for the first request unless the
+    /// redirects are held to it as well: Hugging Face answers a download with a
+    /// redirect to its storage hosts, and a careless mirror could send the
+    /// client to plain http, where anyone on the path can substitute the file.
+    /// https is always fine; http only to loopback, and only when the endpoint
+    /// itself is a loopback http server (a local test or mirror).
+    static func isAcceptableRedirect(from original: URL, to target: URL) -> Bool {
+        switch target.scheme?.lowercased() {
+        case "https":
+            return target.host != nil
+        case "http":
+            return isLoopbackHTTP(original) && isLoopbackHTTP(target)
+        default:
+            return false
+        }
+    }
+
+    private static func isLoopbackHTTP(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "http" else { return false }
+        let host = url.host?.lowercased()
+        return host == "localhost" || host == "127.0.0.1" || host == "::1"
+    }
+
     /// Rejects a repository or file name that would not survive being pasted
     /// into a URL path.
     ///
@@ -128,8 +153,17 @@ public enum HuggingFace {
         let url = treeURL(repo: repo)
         let data: Data
         let response: URLResponse
+        let redirects = RedirectGuard(original: url)
+        func redirectRefused(_ target: URL) -> SpeechError {
+            .runtime(
+                "\(url.absoluteString) redirected to \(target.absoluteString),"
+                + " which is not https; the redirect was not followed")
+        }
         do {
-            (data, response) = try await session.data(from: url)
+            (data, response) = try await session.data(from: url, delegate: redirects)
+        } catch where redirects.refusedTarget != nil {
+            // The guard cancelled the task after refusing the redirect.
+            throw redirectRefused(redirects.refusedTarget!)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -139,6 +173,12 @@ public enum HuggingFace {
             }
             throw SpeechError.runtime(
                 "cannot reach \(url.absoluteString): \(error.localizedDescription)")
+        }
+        // The cancel can lose the race with the redirect response itself, which
+        // the refusal made the task's answer; that 3xx must not read as a refusal
+        // by Hugging Face.
+        if let refused = redirects.refusedTarget {
+            throw redirectRefused(refused)
         }
         guard let http = response as? HTTPURLResponse else {
             throw SpeechError.runtime("\(url.absoluteString) did not answer over HTTP")
@@ -258,6 +298,54 @@ public enum HuggingFace {
     }
 }
 
+/// Holds a listing request's redirects to `HuggingFace.isAcceptableRedirect`.
+/// A refused redirect is not followed; the redirect response itself is then
+/// the answer, and `refusedTarget` says why.
+final class RedirectGuard: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let original: URL
+    private let lock = NSLock()
+    private var refused: URL?
+
+    init(original: URL) {
+        self.original = original
+    }
+
+    var refusedTarget: URL? { lock.withLock { refused } }
+
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        guard let target = request.url,
+              HuggingFace.isAcceptableRedirect(from: original, to: target)
+        else {
+            lock.withLock { refused = request.url ?? original }
+            completionHandler(nil)
+            task.cancel()
+            return
+        }
+        completionHandler(request)
+    }
+}
+
+/// Replace `destination` with `source` in one step: rename(2) replaces an
+/// existing file atomically, so a crash can never leave neither of them, which
+/// removing the destination first and then moving could. Both must be on the
+/// same volume, as a temporary file next to its destination is.
+public func replaceFileAtomically(at destination: URL, with source: URL) throws {
+    // 0 on success, else the errno of the failed call, read right after it.
+    let err = source.withUnsafeFileSystemRepresentation { from in
+        destination.withUnsafeFileSystemRepresentation { to -> Int32 in
+            guard let from, let to else { return EIO }
+            return rename(from, to) == 0 ? 0 : errno
+        }
+    }
+    if err != 0 {
+        throw POSIXError(POSIXErrorCode(rawValue: err) ?? .EIO)
+    }
+}
+
 /// A single resumable HTTP transfer to a file.
 ///
 /// `URLSessionDataTask` plus a `FileHandle` rather than `URLSessionDownloadTask`
@@ -370,14 +458,16 @@ final class ResumableDownload: NSObject, URLSessionDataDelegate, @unchecked Send
             try? fm.removeItem(at: validator)
         }
 
-        if !fm.fileExists(atPath: temporary.path) {
-            guard fm.createFile(atPath: temporary.path, contents: nil) else {
-                throw SpeechError.runtime("cannot create \(temporary.path)")
-            }
+        // Created or reopened in one call that refuses a symbolic link at the
+        // name (O_NOFOLLOW), so a link placed beside the destination cannot make
+        // the download write somewhere else.
+        let descriptor = open(temporary.path, O_WRONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o644)
+        guard descriptor >= 0 else {
+            let reason = String(cString: strerror(errno))
+            throw SpeechError.runtime("cannot create \(temporary.path): \(reason)")
         }
-        let handle: FileHandle
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         do {
-            handle = try FileHandle(forWritingTo: temporary)
             try handle.seekToEnd()
         } catch {
             throw SpeechError.runtime(
@@ -452,10 +542,7 @@ final class ResumableDownload: NSObject, URLSessionDataDelegate, @unchecked Send
                 + " the partial file is kept at \(temporary.path)")
         }
         do {
-            if fm.fileExists(atPath: destination.path) {
-                try fm.removeItem(at: destination)
-            }
-            try fm.moveItem(at: temporary, to: destination)
+            try replaceFileAtomically(at: destination, with: temporary)
         } catch {
             throw SpeechError.runtime(
                 "cannot move \(temporary.path) into place: \(error.localizedDescription)")
@@ -467,6 +554,27 @@ final class ResumableDownload: NSObject, URLSessionDataDelegate, @unchecked Send
     }
 
     // MARK: - URLSessionDataDelegate
+
+    /// Hugging Face answers a download with a redirect to its storage hosts;
+    /// follow it only under the endpoint rule (`isAcceptableRedirect`).
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        guard let target = request.url,
+              HuggingFace.isAcceptableRedirect(from: url, to: target)
+        else {
+            completionHandler(nil)
+            task.cancel()
+            complete(with: SpeechError.runtime(
+                "\(label): \(url.absoluteString) redirected to"
+                + " \(request.url?.absoluteString ?? "an unreadable address"), which is not https;"
+                + " the redirect was not followed"))
+            return
+        }
+        completionHandler(request)
+    }
 
     func urlSession(
         _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
