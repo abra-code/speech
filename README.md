@@ -233,6 +233,15 @@ Live mode is documented in [docs/live.md](docs/live.md) and covers fourteen rows
 across three engines; `speech engines` marks every row that can stream with a
 `live` flag.
 
+## Security and trust
+
+- **A model file is trusted like code.** Model weights, tokenizers and their configuration are parsed by speech, transcribe.cpp, MLX and FluidAudio with your rights and without a sandbox. `speech models add` downloads and loads a file from whatever repository you name; add only models from publishers you trust.
+- **What a download is checked against.** speech's own downloader (the `ggml` and `mlx` rows) asks Hugging Face, or `HF_ENDPOINT`, over https (plain http only to a loopback address), follows redirects only to https, and installs a file only when its length matches the size the repository listing gave (or, when the listing gives none, the size the server declared). The bytes are not compared with a hash, so a model is as trustworthy as the repository and the connection it came from. `fluid` rows are downloaded by FluidAudio with its own checks.
+- **Environment variables that change where things come from:** `HF_ENDPOINT` (speech's downloader), `REGISTRY_URL` and `MODEL_REGISTRY_URL` (FluidAudio's downloader), and `SPEECH_MLX_BIN` (the helper program speech starts for `mlx` rows), `SPEECH_CATALOG_DIR` and `SPEECH_BUILTIN_CATALOG_DIR` (the catalog, which names the repository of every model), and `SPEECH_MODELS_DIR` (the model store that files are loaded from). Whoever sets them chooses the models or the program that runs.
+- **Sign-in.** speech's own downloader never sends a token. FluidAudio sends a Hugging Face token from `HF_TOKEN`, `HUGGING_FACE_HUB_TOKEN` or `HUGGINGFACEHUB_API_TOKEN` with its requests when one is set in the environment.
+- **The microphone permission belongs to the application that starts `speech`** (Terminal, an editor, Speech.app), not to `speech` itself: macOS asks once for that application.
+- **A transcript is untrusted text.** It says whatever was spoken or played into the microphone. Treat it as data wherever it goes next, above all before typing it into another application or handing it to a language model as part of a prompt.
+
 ## Documentation
 
 | Document | What is in it |

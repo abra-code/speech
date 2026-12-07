@@ -46,9 +46,10 @@ public enum HuggingFace {
     ///
     /// Restricted to TLS, with plain HTTP allowed only against loopback (which
     /// is all a test seam needs). A 2 GB weights download has no signature over
-    /// it beyond the length and object-id checks below, so letting an
-    /// environment variable drop it to cleartext would hand anyone on the path
-    /// the ability to substitute the model.
+    /// it: only its length is checked against the listing (the object id decides
+    /// whether a partial file may be resumed, and is not compared with the bytes),
+    /// so letting an environment variable drop it to cleartext would hand anyone
+    /// on the path the ability to substitute the model.
     public static var endpoint: URL {
         if let raw = ProcessInfo.processInfo.environment["HF_ENDPOINT"],
            let url = URL(string: raw), isAcceptableEndpoint(url) {
@@ -673,7 +674,7 @@ final class ResumableDownload: NSObject, URLSessionDataDelegate, @unchecked Send
         if let declared, let expectedSize, declared != expectedSize {
             completionHandler(.cancel)
             complete(with: SpeechError.runtime(
-                "\(label): the catalog expects \(formatBytes(expectedSize)) but the server"
+                "\(label): the repository listing gave \(formatBytes(expectedSize)) but the server"
                 + " offers \(formatBytes(declared)); the repository has changed"))
             return
         }

@@ -447,8 +447,9 @@ actor MLXEngine: TranscriptionEngine {
             // not clear the directory - so a retry that re-fetched everything
             // would download 2.5 GB again to replace the 2.5 GB already there.
             // A destination file only exists at all once the transfer finished
-            // and its object id checked out; the temporary is what a partial
-            // one leaves behind, and the client resumes that itself.
+            // with the length the listing gave (its bytes are not hashed); the
+            // temporary is what a partial one leaves behind, and the client
+            // resumes that itself.
             if let existing = try? FileManager.default.attributesOfItem(atPath: destination.path),
                (existing[.size] as? NSNumber)?.int64Value == entry.size
             {

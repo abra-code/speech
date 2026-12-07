@@ -417,6 +417,16 @@ if [ "$head_commit" != "$target_commit" ]; then
         "patches/transcribe.cpp/PIN."
 fi
 
+# Upstream ships instructions for AI agents (.claude/, CLAUDE.md, AGENTS.md).
+# The clone is only build input, and an agent working in this repository would
+# otherwise load a third party's instructions, skills and hooks from vendor/.
+# Nothing later in this script or in the build reads them.
+/bin/rm -rf "$clone_dir/.claude" "$clone_dir/CLAUDE.md" "$clone_dir/AGENTS.md"
+agent_files_status=$?
+if [ "$agent_files_status" -ne 0 ]; then
+    die "could not remove the agent instruction files from $clone_dir (status $agent_files_status)."
+fi
+
 clone_state "incomplete: patches not applied yet"
 
 # ---- patch ------------------------------------------------------------------
