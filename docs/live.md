@@ -807,6 +807,7 @@ one means nothing for thirteen seconds.
   200-row grid is the open item, and this row adds a second one - a corpus of
   continuous speech, because every FLEURS row is one sentence and no measurement
   taken on them says anything about dictation.
-- **Nemotron Unified live, in any language.** Its three streaming rows load,
-  transcribe and stream, and nothing more is known: no live measurement has
-  been taken on them yet.
+- **Nemotron Unified live, in any language.** Its three `fluid` streaming rows
+  and the `ggml` one, `ggml.nemotron-labs-unified-asr-0.6b`, load, transcribe
+  and stream, and nothing more is known: no live measurement has been taken on
+  them yet.

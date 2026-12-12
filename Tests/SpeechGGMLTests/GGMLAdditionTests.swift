@@ -145,6 +145,9 @@ struct CatalogStreamTests {
         #expect(nemotron.stream == CatalogStream(kind: "parakeet_stream", attContextRight: 0))
         let unified = try #require(catalog.models.first { $0.key == "ggml.parakeet-unified-en-0.6b" })
         #expect(unified.stream == CatalogStream(kind: "parakeet_buffered"))
+        let multilingual = try #require(
+            catalog.models.first { $0.key == "ggml.nemotron-labs-unified-asr-0.6b" })
+        #expect(multilingual.stream == CatalogStream(kind: "parakeet_buffered"))
         // Every ggml model that claims to stream says how.
         for model in catalog.models where model.engine == "ggml" && model.streaming == true {
             #expect(model.stream != nil, "\(model.key)")

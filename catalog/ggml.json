@@ -210,6 +210,75 @@
         { "variant": "q8_0", "file": "granite-4.0-1b-speech-Q8_0.gguf", "precision": "q8_0", "size_bytes": 2559878848, "label": "Granite 4.0 1B Speech (Q8_0)" },
         { "variant": "q4_k_m", "file": "granite-4.0-1b-speech-Q4_K_M.gguf", "precision": "q4_k_m", "size_bytes": 1602904800, "label": "Granite 4.0 1B Speech (Q4_K_M)" }
       ]
+    },
+    {
+      "engine": "ggml",
+      "model": "cohere-transcribe-2.0",
+      "family": "cohere",
+      "note": "Cohere Transcribe 2.0, Apache-2.0. Read from the loaded Q8_0 GGUF 2026-12-12 (transcribe.cpp 0.6.0): architecture cohere_v2, 14 languages with language identification, word timestamps. It writes numbers as digits, which this project's scorer does not normalize, so a reference that spells them out counts each as an error, as it does for Whisper and Qwen3-ASR.",
+      "source": "handy-computer/cohere-transcribe-2.0-gguf",
+      "params_m": 2147,
+      "languages": ["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"],
+      "language_id": true,
+      "streaming": false,
+      "word_timestamps": true,
+      "segment_timestamps": true,
+      "variants": [
+        { "variant": "q8_0", "file": "cohere-transcribe-2.0-Q8_0.gguf", "precision": "q8_0", "size_bytes": 2352361856, "label": "Cohere Transcribe 2.0 (Q8_0)" },
+        { "variant": "q4_k_m", "file": "cohere-transcribe-2.0-Q4_K_M.gguf", "precision": "q4_k_m", "size_bytes": 1404711296, "label": "Cohere Transcribe 2.0 (Q4_K_M)" }
+      ]
+    },
+    {
+      "engine": "ggml",
+      "model": "cohere-transcribe-2.0-nano",
+      "family": "cohere",
+      "note": "The small Cohere Transcribe 2.0, same 14 languages and the same digits for numbers. Read from the loaded Q8_0 GGUF 2026-12-12 (transcribe.cpp 0.6.0): architecture cohere_v2, language identification, word timestamps.",
+      "source": "handy-computer/cohere-transcribe-2.0-nano-gguf",
+      "params_m": 456,
+      "languages": ["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"],
+      "language_id": true,
+      "streaming": false,
+      "word_timestamps": true,
+      "segment_timestamps": true,
+      "variants": [
+        { "variant": "q8_0", "file": "cohere-transcribe-2.0-nano-Q8_0.gguf", "precision": "q8_0", "size_bytes": 527797280, "label": "Cohere Transcribe 2.0 nano (Q8_0)" },
+        { "variant": "q4_k_m", "file": "cohere-transcribe-2.0-nano-Q4_K_M.gguf", "precision": "q4_k_m", "size_bytes": 334728224, "label": "Cohere Transcribe 2.0 nano (Q4_K_M)" }
+      ]
+    },
+    {
+      "engine": "ggml",
+      "model": "gigaam-multilingual-v2-e2e-rnnt",
+      "family": "gigaam",
+      "note": "GigaAM multilingual v2 (ai-sage/GigaAM-Multilingual-v2), MIT. Read from the loaded Q8_0 GGUF 2026-12-12 (transcribe.cpp 0.6.0): architecture gigaam, 21 languages, word timestamps, and no language identification, so the engine refuses to run it without --language.",
+      "source": "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf",
+      "params_m": 776,
+      "languages": ["ru", "en", "kk", "ky", "uz", "be", "fr", "es", "ba", "ka", "hy", "ro", "tk", "az", "tg", "de", "it", "nl", "pl", "pt", "tt"],
+      "language_id": false,
+      "streaming": false,
+      "word_timestamps": true,
+      "segment_timestamps": true,
+      "variants": [
+        { "variant": "q8_0", "file": "gigaam-multilingual-v2-e2e-rnnt-Q8_0.gguf", "precision": "q8_0", "size_bytes": 827548800, "label": "GigaAM multilingual v2 (Q8_0)" },
+        { "variant": "q4_k_m", "file": "gigaam-multilingual-v2-e2e-rnnt-Q4_K_M.gguf", "precision": "q4_k_m", "size_bytes": 465101952, "label": "GigaAM multilingual v2 (Q4_K_M)" }
+      ]
+    },
+    {
+      "engine": "ggml",
+      "model": "nemotron-labs-unified-asr-0.6b",
+      "family": "nemotron-unified",
+      "note": "The weights behind fluid.nemotron-unified, run through transcribe.cpp. Read from the loaded Q8_0 GGUF 2026-12-12 (transcribe.cpp 0.6.0): architecture parakeet, 25 languages with language identification, word timestamps, buffered streaming. Live mode uses the model's default context, 70-13-13 frames (2.08 s), like the English Unified row.",
+      "source": "handy-computer/nemotron-labs-unified-asr-0.6b-gguf",
+      "params_m": 600,
+      "languages": ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"],
+      "language_id": true,
+      "streaming": true,
+      "word_timestamps": true,
+      "segment_timestamps": true,
+      "stream": { "kind": "parakeet_buffered" },
+      "variants": [
+        { "variant": "q8_0", "file": "nemotron-labs-unified-asr-0.6b-Q8_0.gguf", "precision": "q8_0", "size_bytes": 740361088, "label": "Nemotron Unified (Q8_0)" },
+        { "variant": "q4_k_m", "file": "nemotron-labs-unified-asr-0.6b-Q4_K_M.gguf", "precision": "q4_k_m", "size_bytes": 485229440, "label": "Nemotron Unified (Q4_K_M)" }
+      ]
     }
   ]
 }

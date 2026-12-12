@@ -18,11 +18,14 @@ import TranscribeCpp
 @Suite("ggml streaming rows")
 struct GGMLStreamingRowTests {
     /// Measured 2026-09-05 by loading every installed GGUF and reading
-    /// `Model.capabilities.supportsStreaming`. Pinned as a set rather than
-    /// spot-checked so that adding a row forces a decision about it.
+    /// `Model.capabilities.supportsStreaming`, and again 2026-12-12 for the
+    /// four models transcribe.cpp 0.6.0 added, of which only Nemotron Unified
+    /// streams. Pinned as a set rather than spot-checked so that adding a row
+    /// forces a decision about it.
     static let streamingModels: Set<String> = [
         "parakeet-unified-en-0.6b",
         "nemotron-3.5-asr-streaming-0.6b",
+        "nemotron-labs-unified-asr-0.6b",
     ]
 
     @Test("exactly the measured rows claim a streaming decoder")

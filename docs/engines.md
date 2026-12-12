@@ -250,7 +250,12 @@ of exactly zero, because ggml runs on Metal and never touches the ANE, so the
 whole cost is process footprint, which is the mirror image of the CoreML rows
 and means the two engines have to be sized differently for the same weights.
 
-Thirteen rows across six families, most at two quantizations.
+Twenty-nine rows across ten families, most at two quantizations. Four models
+came with transcribe.cpp 0.6.0 and have not been measured here yet: Cohere
+Transcribe 2.0 and its nano version (14 languages, both identify the language),
+GigaAM multilingual v2 (21 languages, needs `--language`), and
+`nemotron-labs-unified-asr-0.6b`, the weights behind `fluid.nemotron-unified`,
+which also streams.
 
 Any figure quoted on this page or in [docs/models.catalog.tsv](models.catalog.tsv) is a property of a
 build, not a score: sizes and capability flags are stable, but speed and
