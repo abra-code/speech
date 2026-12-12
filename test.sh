@@ -13,12 +13,18 @@
 # no network is needed. The assertions are about structure, never about the
 # exact words: what the recognizer returns is Apple's business and changes with
 # the OS, while "two segments came out and both had a start time" is ours.
+#
+# The build is always --no-update: tests run against exactly what
+# Package.resolved and patches/transcribe.cpp/PIN pin. Moving a dependency is a
+# separate step (./build.sh with no arguments), so a test run never mixes a
+# dependency move into the change it is testing, and several pending updates
+# can be taken one at a time.
 
 set -e
 
 cd "$(dirname "$0")"
 
-./build.sh
+./build.sh --no-update
 
 SPEECH="./build/speech"
 TMP="Tests/tmp"

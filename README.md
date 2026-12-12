@@ -23,7 +23,8 @@ not here yet.
                             # CTranscribe.framework and speech-catalog/ beside it,
                             # after updating the Swift packages (see below)
     ./build.sh --no-update  # the same, building exactly what Package.resolved pins
-    ./test.sh               # builds, runs the unit tests and the CLI smoke tests
+    ./test.sh               # builds what is pinned (--no-update), runs the unit
+                            # tests and the CLI smoke tests
     ./build-speech-mlx.sh   # optional: produces build/speech-mlx, for the mlx.* rows
 
 Deployment target macOS 15, still set by `fluid.canary-1b-v2@int4`: its int4
