@@ -4,7 +4,7 @@
 #   macos: 27.2.1
 #   apple-speech: bundled with macOS 27.2.1
 #   fluidaudio: 0.18.6
-#   transcribe.cpp: 0.5.2
+#   transcribe.cpp: 0.6.0
 #
 # models.catalog.tsv - the model inventory. Format: docs/catalog.md.
 #

@@ -226,9 +226,12 @@ starts.
 
 ## `ggml.*` - transcribe.cpp, ggml on Metal
 
-Built from the release in `patches/transcribe.cpp/PIN` - 0.5.2 since
-2026-12-03 (0.4.1 from 2026-10-22). The measurements in this section were taken
-on 0.2.3 and have not been repeated on 0.4.x or 0.5.x yet.
+Built from the release in `patches/transcribe.cpp/PIN` - 0.6.0 since
+2026-12-12 (0.5.2 from 2026-12-03, 0.4.1 from 2026-10-22). The measurements in
+this section were taken on 0.2.3 and have not been repeated on 0.4.x or later
+yet. Moving from 0.5.2 to 0.6.0 changed no result measured: every installed `ggml`
+row gave the same word and character errors, row by row, on the first 20 FLEURS
+rows (pl_pl, or en_us for the English-only rows) under both.
 
 GGUF weights from handy-computer on Hugging Face, run through a vendored Swift
 wrapper over an xcframework.
