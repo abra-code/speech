@@ -328,9 +328,9 @@ actor SpotterEngine: TranscriptionEngine {
             // loads both CoreML models - twice - and throws the result away.
             //
             // And it has no "looks complete already" short circuit. Theirs
-            // returns early when `modelsExist` passes, and that check is
-            // existence-only over two directories plus `vocab.json` - it never
-            // asks for `tokenizer.json`, which this row does need. A row
+            // returns early when `modelsExist` passes, and that check covers
+            // the two bundles plus `vocab.json` - it never asks for
+            // `tokenizer.json`, which this row does need. A row
             // holding everything but the tokenizer would make every retry a
             // no-op while `finishInstall` kept failing: the Nemotron trap in a
             // new place. `ModelHub.download` re-checks each file and fetches

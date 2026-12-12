@@ -31,15 +31,16 @@ struct FluidPathsTests {
         return root
     }
 
-    /// The files `requiredModelsV3` asks for, minus the encoder, which is the
+    /// The files `requiredModelsV3` asks for, plus the encoder, which is the
     /// one that differs by precision and is therefore the interesting part.
+    /// Each bundle is complete in the sense FluidAudio's check now enforces;
+    /// the vocabulary only has to exist.
     private func populate(_ repo: URL, encoder: String) throws {
         try FileManager.default.createDirectory(at: repo, withIntermediateDirectories: true)
-        for name in ["Preprocessor.mlmodelc", "Decoder.mlmodelc", "JointDecisionv3.mlmodelc",
-                     "parakeet_vocab.json", encoder] {
-            try FileManager.default.createDirectory(
-                at: repo.appendingPathComponent(name), withIntermediateDirectories: true)
+        for name in ["Preprocessor.mlmodelc", "Decoder.mlmodelc", "JointDecisionv3.mlmodelc", encoder] {
+            try CompiledBundleFixture.writeComplete(at: repo.appendingPathComponent(name))
         }
+        try Data(repeating: 0x7B, count: 32).write(to: repo.appendingPathComponent("parakeet_vocab.json"))
     }
 
     @Test("the repo directory sits inside the row, not beside it")

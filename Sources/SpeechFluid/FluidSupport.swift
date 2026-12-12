@@ -294,6 +294,15 @@ enum FluidModelFiles {
     /// below is a transcription of the loader's own guard, and every entry is
     /// accepted as either a compiled `.mlmodelc` or an uncompiled `.mlpackage`,
     /// which is the same pair `locateModelBundle` accepts.
+    ///
+    /// The encoder is either `encoder` or `encoder_v2`. Since FluidAudio 0.18.1
+    /// (#1145), `downloadVariant` fetches `encoder_v2.mlmodelc` for the 560,
+    /// 1120 and 2240 ms tiers *in place of* the tier folder's `encoder.mlmodelc`
+    /// (same weights, rewritten so M2 and M3 Neural Engines compile it), and
+    /// the loader opens `encoder_v2` whenever it is there. A fresh install
+    /// therefore has no `encoder` at all, and requiring it would make that
+    /// install fail its own check every time. A row installed by an earlier
+    /// release has only `encoder`, which still loads.
     static func nemotronMultilingual(chunkMs: Int) -> ModelCompletenessCheck {
         { rowDirectory in
             let directory = FluidPaths.nemotronVariant(in: rowDirectory, chunkMs: chunkMs)
@@ -317,7 +326,14 @@ enum FluidModelFiles {
             func bundle(_ base: String) -> Bool {
                 present("\(base).mlmodelc/coremldata.bin") || present("\(base).mlpackage")
             }
-            guard present("metadata.json"), present("tokenizer.json"), bundle("encoder") else {
+            // The loader's own choice: `encoder_v2` whenever its directory
+            // exists, otherwise `encoder`. So an `encoder_v2` directory without
+            // its manifest makes the row incomplete even beside a good `encoder`,
+            // because that is the bundle the load would open. It is published
+            // compiled only, so there is no `.mlpackage` form to accept.
+            let encoderV2 = ModelNames.NemotronMultilingualStreaming.encoderV2File
+            let encoder = present(encoderV2) ? present("\(encoderV2)/coremldata.bin") : bundle("encoder")
+            guard present("metadata.json"), present("tokenizer.json"), encoder else {
                 return false
             }
             return (bundle("decoder") && bundle("joint"))
@@ -422,8 +438,10 @@ enum FluidModelFiles {
     /// A loadable compiled CoreML bundle: a directory with `coremldata.bin` in
     /// it and no `.partial` staging file left anywhere underneath.
     ///
-    /// Both halves matter and both come from FluidAudio's own cache validator.
-    /// The downloader creates a bundle directory before it fetches the files
+    /// Both halves matter and both come from FluidAudio's own cache validator,
+    /// which since 0.18.1 (#1150) also requires `model.mil` and the weights it
+    /// names; rows whose check goes through FluidAudio's `modelsExist` get that
+    /// too. The downloader creates a bundle directory before it fetches the files
     /// inside, so existence alone reports a half-written model as finished; and
     /// it stages each file as `<name>.partial`, so a bundle can hold
     /// `coremldata.bin` and still be missing the weights that were in flight.

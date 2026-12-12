@@ -23,10 +23,7 @@ struct VocabularyTests {
     }
 
     private func makeBundle(_ directory: URL, _ name: String) throws {
-        let bundle = directory.appendingPathComponent(name)
-        try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
-        try Data(repeating: 0x42, count: 16).write(
-            to: bundle.appendingPathComponent("coremldata.bin"))
+        try CompiledBundleFixture.writeComplete(at: directory.appendingPathComponent(name))
     }
 
     /// Everything the row needs to be usable, which is not the same as
@@ -151,6 +148,26 @@ struct VocabularyTests {
                 .appendingPathComponent(ModelNames.CTC.audioEncoderPath)
                 .appendingPathComponent("coremldata.bin"))
         #expect(FluidModelFiles.ctc(row) == false)
+    }
+
+    @Test("a bundle missing its program or weights is incomplete")
+    func bundleWithoutProgramIsIncomplete() throws {
+        // FluidAudio 0.18.1 (#1150): Core ML segfaults on the Neural Engine
+        // path, rather than throwing, when a bundle has its manifest but not
+        // the program or a weight file it names. Their check now catches both,
+        // and this row relies on it.
+        for missing in ["model.mil", "weights/weight.bin"] {
+            let root = try makeRoot()
+            defer { try? FileManager.default.removeItem(at: root) }
+            let row = try VocabularySpotter.directory(modelsDirectory: root)
+
+            try populate(row)
+            try FileManager.default.removeItem(
+                at: FluidPaths.ctcRepo(in: row)
+                    .appendingPathComponent(ModelNames.CTC.melSpectrogramPath)
+                    .appendingPathComponent(missing))
+            #expect(FluidModelFiles.ctc(row) == false, "removing \(missing) should leave the row incomplete")
+        }
     }
 
     @Test("a staging file left inside a bundle makes it incomplete")

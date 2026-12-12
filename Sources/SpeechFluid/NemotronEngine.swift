@@ -297,8 +297,12 @@ actor NemotronEngine: TranscriptionEngine {
     /// testing for that one file and returns the cached directory when it is
     /// there:
     ///
-    ///     if FileManager.default.fileExists(atPath: metadataPath.path) { ... }
+    ///     if FileManager.default.fileExists(atPath: metadataPath.path) && !encoderMissing { ... }
     ///     else { try await ModelHub.download(...) }
+    ///
+    /// (`encoderMissing` is false for every tier this program offers: all three
+    /// use `encoder_v2`. Since FluidAudio 0.18.1 a separate step after this one
+    /// fetches `encoder_v2.mlmodelc` whenever it is missing.)
     ///
     /// metadata.json is three kilobytes and lands in the first moments of a
     /// 665 MB pull, so an install interrupted at any point after that leaves a

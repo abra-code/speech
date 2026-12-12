@@ -136,6 +136,69 @@ struct NemotronTests {
         #expect(FluidModelFiles.nemotronMultilingual(chunkMs: 1120)(row) == true)
     }
 
+    /// `encoder_v2`, as `makeBundle` wants it: without `.mlmodelc`.
+    private var encoderV2Name: String {
+        URL(fileURLWithPath: ModelNames.NemotronMultilingualStreaming.encoderV2File)
+            .deletingPathExtension().lastPathComponent
+    }
+
+    /// The layout a fresh install has had since FluidAudio 0.18.1 (#1145):
+    /// `encoder_v2` instead of the tier folder's `encoder`, never beside it.
+    private func populateEncoderV2(_ variant: URL) throws {
+        try touch(variant.appendingPathComponent("metadata.json"))
+        try touch(variant.appendingPathComponent("tokenizer.json"))
+        try makeBundle(variant, encoderV2Name)
+        try makeBundle(variant, "decoder_joint")
+    }
+
+    @Test("a download with encoder_v2 and no encoder counts as installed")
+    func encoderV2ShipIsComplete() throws {
+        for chunkMs in [560, 1120, 2240] {
+            let row = try makeRow()
+            defer { try? FileManager.default.removeItem(at: row) }
+
+            try populateEncoderV2(FluidPaths.nemotronVariant(in: row, chunkMs: chunkMs))
+            // The regression: requiring `encoder.mlmodelc` reports this fresh
+            // install partial, so `finishInstall` refuses it on every retry.
+            #expect(
+                FluidModelFiles.nemotronMultilingual(chunkMs: chunkMs)(row) == true,
+                "the \(chunkMs) ms tier should accept encoder_v2 alone")
+        }
+    }
+
+    @Test("an encoder_v2 without its manifest is not an encoder, even beside a good encoder")
+    func encoderV2WithoutManifestIsIncomplete() throws {
+        // FluidAudio moves a finished encoder_v2 into place in one rename, so
+        // its own downloader never leaves this state. The check still follows
+        // the loader, which opens encoder_v2 whenever its directory exists: a
+        // good `encoder` next to it would not be the bundle that gets loaded.
+        for withEncoder in [false, true] {
+            let row = try makeRow()
+            defer { try? FileManager.default.removeItem(at: row) }
+
+            let variant = FluidPaths.nemotronVariant(in: row, chunkMs: 560)
+            try populateEncoderV2(variant)
+            if withEncoder {
+                try makeBundle(variant, "encoder")
+            }
+            try FileManager.default.removeItem(
+                at: variant
+                    .appendingPathComponent(ModelNames.NemotronMultilingualStreaming.encoderV2File)
+                    .appendingPathComponent("coremldata.bin"))
+            #expect(
+                FluidModelFiles.nemotronMultilingual(chunkMs: 560)(row) == false,
+                "an encoder_v2 without coremldata.bin should be incomplete (encoder present: \(withEncoder))")
+        }
+    }
+
+    @Test("the tiers that get encoder_v2 are the three this program offers")
+    func encoderV2CoversEveryTier() {
+        // A reminder to look, not a guard: the check accepts either encoder, so
+        // a tier gaining or losing encoder_v2 upstream breaks nothing here. If
+        // this fails, read FluidAudio's note on the change before updating it.
+        #expect(Set(NemotronFlavor.chunkTiers) == ModelNames.NemotronMultilingualStreaming.encoderV2ChunkMs)
+    }
+
     @Test("a decoder without a joint is not a decode path")
     func halfADecodePathIsIncomplete() throws {
         let row = try makeRow()
