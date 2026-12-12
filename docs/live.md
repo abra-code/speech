@@ -190,9 +190,10 @@ that and are published together. The
 15-second backstop still applies, because the streaming detector never splits a
 long span of speech on its own.
 
-Rows whose segmentation belongs to the model - the two Apple rows and
-`fluid.parakeet-v3` - ignore boundaries, and say so with a `segment_ignored`
-warning rather than accepting the flag and doing nothing with it.
+The two Apple rows, whose segmentation belongs to the model, and
+`fluid.parakeet-v3`, whose text arrives once per 11-second window, ignore
+boundaries, and say so with a `segment_ignored` warning rather than accepting
+the flag and doing nothing with it.
 
 The detector costs about a thousandth of real time - 0.36 s of compute for 470 s
 of audio. Its memory cost is not measurable here: the model is 1.1 MB on disk,
@@ -446,28 +447,36 @@ than a cache-aware streaming one - FluidAudio's own documentation says so, which
 is why it deliberately does not conform to that library's `StreamingAsrManager`
 protocol.
 
-**The first version of this mapping was wrong in three ways**, all of them
-because the library's behavior was inferred from utterances shorter than one
-window. The corrected reading, taken from the v0.15.6 source and confirmed by
-measurement:
+**A window is decoded once `chunk + right` seconds have arrived - 13 s with this
+config - and once every `chunk` (11 s) after that.** Nothing at all is shown
+before the first one.
 
-- **A window is decoded once `chunk + right` seconds have arrived - 13 s with
-  this config - and once every `chunk` (11 s) after that.** Nothing at all is
-  emitted before the first one.
-- **Each window's tokens are deduplicated against everything decoded so far, and
-  the update carries only the new text.** Updates are non-overlapping,
-  append-only pieces of one transcript, and no piece is ever revised.
-- **`isConfirmed` is not about the update carrying it.** It says the *previous*
-  piece has been promoted out of the manager's volatile slot. Treating an
-  unconfirmed update as provisional means waiting for a correction that is never
-  sent.
+**The row reads FluidAudio's token-revision stream (`tokenUpdates`), not its
+text updates**, and that changed with FluidAudio 0.18.6. Through 0.17.7 each
+text update carried only new, deduplicated text that was never revised, so this
+row published one final per window. Since then a window may re-spell the
+previous window's last word, and that edit reaches only the update's
+`confirmedTranscript`, not its `text`. Appending `text` published both
+spellings ("a courageous. courageous act"): six times in the 20-passage
+LibriSpeech cell, which moved its WER from 5.28% to 5.65%.
 
-So every update becomes a `segment.final`, and **this row emits no partials at
-all**. On a 50-second utterance it produced five finals, the first at 13.2 s.
-That is the row's real character: it buys languages, not responsiveness. The
+A revision says how many tokens the reader held, how many of them it keeps,
+which tokens follow, and how many leading tokens are now irrevocable - a count
+that never shrinks. For this model "irrevocable" is everything but the last
+word, which is exactly the word a seam can re-spell. So the irrevocable text is
+cut into sentence finals by the same rule the other streaming rows use, and the
+last word shows only in a partial. **The row now publishes partials, but only
+once per window**: the first one about 13 s in, then one every 11 s. That is
+still the row's real character: it buys languages, not responsiveness. The
 `ggml` rows put a partial on screen in 1.4 to 3.2 seconds and run a tenth of a
 second behind the speaker; this one shows nothing for thirteen seconds and then
 a paragraph.
+
+A failed window ends the token stream for the rest of the session, on purpose:
+the library will not resume a revision lineage across a lost window. The
+session then stops - the next buffer fed to it throws - and publishes what was
+decoded before the failure as final. The text updates used to carry on with a
+gap instead.
 
 **A shorter chunk is not the way out, measured 2026-09-17.** The chunk is a
 setting, not a property of the model, so it was swept: 11, 7, 5 and 3 seconds,
@@ -489,26 +498,17 @@ it. Twenty-five rows rank nothing finely, but a two- to eightfold rise is far
 outside what that sample could produce. The row keeps FluidAudio's 11-second
 preset, and a caller that wants text sooner should pick another live row.
 
-Three specific traps in the library, each of which was a defect in the first
-version and is measured in the second:
+Two properties of the library this row is built around:
 
 - **`finish()` returns the WHOLE transcript**, rebuilt from every accumulated
   token - not a remainder. Emitting its return value as a trailing segment
-  duplicated the entire session: on a 50-second utterance that scored WER 105%
-  against a transcript that is otherwise 4.2%.
-- **`finish()` does not close the update stream; only `cancel()` does.** Without
-  a `cancel()` after it the reader parks forever and the join waits out its full
-  five seconds on every single run. Measured: 5.11 s of shutdown, against 0.11 s
-  once fixed. Buffered updates survive the cancel, so nothing is lost by it.
-- **`volatileTranscript` is assigned the same string the update carries**, so
-  polling it can never learn anything the update stream has not already
-  delivered. The first version polled it and published the previous segment's
-  text under the next segment's id.
-
-`transcriptionUpdates` is a computed property that builds a fresh `AsyncStream`
-and overwrites the manager's continuation on **every** read. Reading it twice
-orphans the first stream silently. It is read exactly once, and before
-`startStreaming`, since a yielded update goes nowhere until it has been read.
+  duplicated the entire session in the first version: on a 50-second utterance
+  that scored WER 105% against a transcript that is otherwise 4.2%. It is called
+  for its flush - it decodes the last window and sends the terminal revision -
+  and its return value is discarded.
+- **`tokenUpdates` takes one subscriber per session, and only before any
+  audio.** A second read, or one after audio has arrived, gets a stream that
+  fails at once. It is read exactly once, before `startStreaming`.
 
 Custom vocabulary is refused for live rather than ignored: the batch path boosts
 a finished transcript with a second CTC model, and there is no equivalent inside

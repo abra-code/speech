@@ -2,10 +2,13 @@
 // manager's growing transcript to segments on the wire.
 //
 // This is the fourth streaming shape in the program and the second one to
-// arrive from FluidAudio. `SlidingWindowAsrManager` hands over windows, one
-// finished piece of text at a time; the two managers here hand over a
-// transcript that only ever grows, plus per-token timings on the same absolute
-// clock. Neither says where one utterance ended, so this file has to decide -
+// arrive from FluidAudio. The two cache-aware managers hand over a transcript
+// that only ever grows, plus per-token timings on the same absolute clock.
+// `SlidingWindowAsrManager` uses this file too, through
+// `SlidingWindowSegments`: the irrevocable part of its token revisions is a
+// transcript of the same kind, and the last word, which a later window may
+// still re-spell, arrives as `tentative`. None of the three says where one
+// utterance ended, so this file has to decide -
 // and the rule it uses is the shared one, `StreamSegmentAccumulator`, which the
 // ggml rows already drive for exactly the same reason.
 //
@@ -94,11 +97,16 @@ struct FluidStreamingSegments {
     /// Fold one poll of the manager in, and say what to emit.
     ///
     /// - Parameters:
-    ///   - transcript: everything decoded so far. Append-only: these managers
-    ///     accumulate decoded tokens and never revise one.
+    ///   - transcript: everything decoded so far that will not change.
+    ///     Append-only: the cache-aware managers never revise a token, and the
+    ///     sliding window's mapping passes only its irrevocable tokens here.
     ///   - words: those same tokens grouped into words, on the audio's own
     ///     clock, oldest first - the whole list, not what is new since the last
     ///     call.
+    ///   - tentative: text after `transcript` that may still be revised. It
+    ///     shows in a partial and is never cut into a final. Empty for the two
+    ///     cache-aware managers, which never revise a token; the sliding window
+    ///     revises its last word.
     ///   - receivedSeconds: audio handed to the manager so far. It is what a
     ///     partial claims to end at, which is the honest answer for text that
     ///     is still growing.
@@ -106,6 +114,7 @@ struct FluidStreamingSegments {
     mutating func absorb(
         transcript: String,
         words: [Word],
+        tentative: String = "",
         receivedSeconds: Double,
         isFinal: Bool
     ) -> [LiveEvent] {
@@ -133,7 +142,7 @@ struct FluidStreamingSegments {
         let published = consumed
         let events = accumulator.absorb(
             committed: transcript,
-            tentative: "",
+            tentative: tentative,
             committedMs: Int64((committed * 1000).rounded()),
             receivedMs: Int64((max(committed, receivedSeconds) * 1000).rounded()),
             isFinal: isFinal,

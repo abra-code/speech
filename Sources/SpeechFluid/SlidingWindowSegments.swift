@@ -1,104 +1,158 @@
 // SlidingWindowSegments.swift - the state machine that turns FluidAudio's
-// sliding-window updates into segments.
+// sliding-window token revisions into segments.
 //
 // Extracted from `ParakeetLiveSession` for the reason the ggml path learned the
 // hard way: the session is an actor that cannot be built without four compiled
 // CoreML models, so nothing inside it could be tested, and the review that
 // followed found three separate mapping defects sitting in exactly the part no
-// test could reach. This is the same shape `StreamSegmentAccumulator` has for
-// transcribe.cpp - a plain struct with one method, no isolation, no
-// dependencies beyond the update type itself, and an initializer any test can
-// call.
+// test could reach. A plain struct, no isolation, and an initializer any test
+// can call.
 //
-// The mapping it implements is one line long and took a measurement to find:
-// every update is a finished segment. The reasoning is in
-// `ParakeetLiveSession`'s header; the short version is that the library
-// deduplicates each window's tokens against everything decoded so far and sends
-// only the new text, so an update is never revised and `isConfirmed` is a
-// statement about the update BEFORE it.
+// **What the library sends changed under this file, and the old mapping
+// doubled words because of it.** Through FluidAudio 0.17.7 every window's
+// update carried only new, deduplicated text that was never revised, so each
+// update became one final. Since then a window may re-spell the previous
+// window's last word (FluidAudio #1097, #1128, #1195), and that edit reaches
+// only the update's `confirmedTranscript`, never its `text`. Appending `text`
+// published both spellings: "a courageous. courageous act", six times in one
+// 20-row LibriSpeech run, which moved the row's live WER from 5.28% to 5.65%.
 //
-// `absorb` returns a `LiveEvent` rather than a `Segment` so that one line is
-// inside the tested surface. A review found the gap: while this returned a
-// segment, the partial-versus-final decision lived in the actor, and putting
-// `isConfirmed ? .final : .partial` back at the call site left all nine tests
-// green while restoring the exact defect they were written for.
+// So this file now reads the library's token-revision stream instead, which is
+// built for exactly this. Each revision says how many tokens the consumer held,
+// how many of those it keeps, which tokens follow, and how many leading tokens
+// are now irrevocable - a count that never shrinks. For this model the
+// irrevocable count is "everything but the last word", which is precisely the
+// word a seam can re-spell.
+//
+// That splits the transcript the way `FluidStreamingSegments` already expects
+// it: the irrevocable prefix is a transcript that only ever grows, and the last
+// word is the volatile suffix. The cut itself - sentences, or the 15-second
+// backstop - is therefore the same rule every other streaming row uses, and the
+// row now publishes partials: the sentence in progress plus the word that may
+// still change, refreshed once per window.
+//
+// The text is a join of the token pieces, the same rule the library's own
+// `convertTokensToText` applies: `<unk>` dropped, the word-boundary marker
+// already turned into a space by the library, leading whitespace removed. It is
+// not the vocabulary-rescored display text, and does not need to be - live
+// vocabulary is refused for this row before a session is made.
 
 import FluidAudio
 import Foundation
 import SpeechCore
 
 struct SlidingWindowSegments {
-    /// Stamped on every segment, as a primary subtag.
-    let language: String?
-    /// Whether to carry word timings in the segment. It does not affect the
-    /// span, which is always taken from the timings when there are any - see
-    /// the note in `absorb`.
-    let wantWords: Bool
+    /// Every decoder token the revisions count, `<unk>` included: the counts in
+    /// a revision index this list, so filtering it would misplace every edit.
+    private var tokens: [TokenTiming] = []
+    /// Leading tokens that are irrevocable.
+    private var stable = 0
+    /// The last revision applied, to check that the next one follows it.
+    private var lineage: (job: UUID, ordinal: Int)?
+    /// The terminal revision arrived, or `flush` stood in for it.
+    private(set) var isTerminal = false
 
-    private(set) var finals: [Segment] = []
-    private var nextID = 0
+    private var mapping: FluidStreamingSegments
 
-    init(language: String? = nil, wantWords: Bool = true) {
-        self.language = language
-        self.wantWords = wantWords
+    /// The segments that went out, with the spans the mapping corrected.
+    var finals: [Segment] { mapping.finals }
+
+    init(language: String? = nil, wantWords: Bool = true, maxUtteranceSeconds: Double = 15) {
+        self.mapping = FluidStreamingSegments(
+            language: language, wantWords: wantWords, maxUtteranceSeconds: maxUtteranceSeconds)
     }
 
-    /// Fold one update in, and return the event to publish - or nil when there
-    /// is nothing to say.
+    /// Apply one revision and return what to publish.
     ///
-    /// Always `.final`, never `.partial`, and that is the whole mapping: the
-    /// library deduplicates each window's tokens against everything decoded so
-    /// far and never re-sends a window, so there is no later version of this
-    /// text to wait for. `isConfirmed` describes the update before this one.
+    /// Throws when the revision does not follow the one before it. The library
+    /// checks the same lineage before it sends anything, so this is a contract
+    /// check rather than an expected path - but applying a revision to the
+    /// wrong token count would splice text at the wrong place with no sign
+    /// that anything went wrong, and a stopped session says so.
     ///
-    /// An empty update is dropped rather than emitted. Windows over silence
-    /// produce them, and a `segment.final` carrying no text is a real event on
-    /// the wire that costs `--refine` a whole model inference to re-transcribe
-    /// nothing.
-    mutating func absorb(_ update: SlidingWindowTranscriptionUpdate) -> LiveEvent? {
-        let text = update.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return nil }
+    /// - Parameter receivedSeconds: audio handed to the manager so far, which
+    ///   is what a partial claims to end at.
+    mutating func absorb(
+        _ update: SlidingWindowTokenUpdate, receivedSeconds: Double
+    ) throws -> [LiveEvent] {
+        let revision = update.revision
+        guard !isTerminal else {
+            throw SpeechError.runtime("a token revision arrived after the last one")
+        }
+        if let lineage {
+            guard revision.jobID == lineage.job, revision.ordinal == lineage.ordinal + 1 else {
+                throw SpeechError.runtime(
+                    "token revision \(revision.ordinal) does not follow \(lineage.ordinal)")
+            }
+        }
+        guard revision.previousTokenCount == tokens.count,
+            revision.retainedTokenCount >= stable,
+            revision.retainedTokenCount <= tokens.count,
+            revision.stableTokenCount >= stable,
+            revision.stableTokenCount <= revision.retainedTokenCount + update.tokens.count
+        else {
+            throw SpeechError.runtime(
+                "token revision \(revision.ordinal) does not fit the \(tokens.count) tokens held"
+                + " (\(stable) irrevocable): previous \(revision.previousTokenCount),"
+                + " kept \(revision.retainedTokenCount), irrevocable \(revision.stableTokenCount)")
+        }
+        lineage = (revision.jobID, revision.ordinal)
 
-        // Built whatever the caller asked for, because the span comes from them
-        // too. Gating the whole computation on `wantWords` - which the first
-        // version of this did - left every segment at start 0, end 0 for any
-        // caller that did not want word timings, which meant `lastConfirmedEnd`
-        // never advanced and every refinement slice came back empty.
-        let timings = update.tokenTimings.isEmpty ? [] : buildWordTimings(from: update.tokenTimings)
-        // The window's own timeline, already moved into session time by the
-        // library's `applyGlobalFrameOffset`. `update.timestamp` is a wall
-        // clock `Date` and says nothing about position in the audio, so it is
-        // not a substitute: a window with no timings gets the previous
-        // segment's end for both bounds rather than a fabricated range.
-        //
-        // Clamped forward, and not defensively: the library's final-window
-        // re-decode backs its emission cutoff off by
-        // `redecodeEmissionJitterFrames` (5 frames, 0.40 s at 0.08 s per
-        // encoder frame) because a re-decoded token can land a few frames from
-        // where it first emitted. A token that survives dedup with a timestamp
-        // inside that margin is new text whose audio genuinely overlaps the
-        // previous segment's tail - so the overlap is real, and what has to
-        // give is the wire format, which cannot express two segments covering
-        // the same instant. The words keep their true times; only the span the
-        // transcript is ordered and sliced by is moved forward.
-        let floor = finals.last?.end ?? 0
-        let start = max(timings.first?.startTime ?? floor, floor)
-        let end = max(start, timings.last?.endTime ?? start)
-        let words = wantWords && !timings.isEmpty
-            ? timings.map { Word(text: $0.word, start: $0.startTime, end: $0.endTime) }
-            : nil
+        tokens.removeSubrange(revision.retainedTokenCount...)
+        tokens.append(contentsOf: update.tokens)
+        stable = revision.stableTokenCount
+        if revision.isTerminal {
+            isTerminal = true
+            stable = tokens.count
+        }
+        return publish(receivedSeconds: receivedSeconds)
+    }
 
-        let segment = Segment(
-            id: nextID,
-            start: start,
-            end: end,
-            text: text,
+    /// Close the transcript when the terminal revision will not come - the
+    /// stream failed, or the session is finishing without it.
+    ///
+    /// Every token held is published, the volatile last word included. Nothing
+    /// will revise it any more, so it is the best text there is, and it is the
+    /// same thing the terminal revision would have done. Idempotent.
+    mutating func flush(receivedSeconds: Double) -> [LiveEvent] {
+        guard !isTerminal else { return [] }
+        isTerminal = true
+        stable = tokens.count
+        return publish(receivedSeconds: receivedSeconds)
+    }
+
+    private mutating func publish(receivedSeconds: Double) -> [LiveEvent] {
+        let settled = Self.shown(tokens[..<stable])
+        let words = buildWordTimings(from: settled).map {
+            Word(text: $0.word, start: $0.startTime, end: $0.endTime)
+        }
+        var transcript = Self.text(settled)
+        // Leading whitespace only: the first piece of a transcript carries the
+        // word-boundary space, and removing more than that would make the
+        // string shrink when a later token extends it - breaking the
+        // append-only promise the mapping counts scalars against.
+        if let first = transcript.firstIndex(where: { !$0.isWhitespace }) {
+            transcript.removeSubrange(..<first)
+        } else {
+            transcript = ""
+        }
+        return mapping.absorb(
+            transcript: transcript,
             words: words,
-            confidence: update.confidence,
-            speaker: nil,
-            language: language.map(Language.primarySubtag))
-        finals.append(segment)
-        nextID += 1
-        return .final(segment)
+            tentative: isTerminal ? "" : Self.text(Self.shown(tokens[stable...])),
+            receivedSeconds: receivedSeconds,
+            isFinal: isTerminal)
+    }
+
+    /// The tokens that carry text: not `<unk>`, not empty.
+    static func shown(_ tokens: ArraySlice<TokenTiming>) -> [TokenTiming] {
+        tokens.filter { !$0.token.isEmpty && $0.token != ASRConstants.sentencePieceUnknownToken }
+    }
+
+    /// The pieces joined, with any word-boundary marker the library left in
+    /// place turned into the space it stands for.
+    static func text(_ tokens: [TokenTiming]) -> String {
+        tokens.map(\.token).joined()
+            .replacingOccurrences(of: ASRConstants.sentencePieceWordBoundary, with: " ")
     }
 }

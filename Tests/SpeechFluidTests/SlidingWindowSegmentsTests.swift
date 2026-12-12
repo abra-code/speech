@@ -3,16 +3,19 @@
 //
 // These exist because the first version of this mapping shipped with three
 // defects and none of them was reachable by any test: the logic lived inside an
-// actor that cannot be constructed without four compiled CoreML models, so the
-// only thing anyone could exercise was a live microphone and a person reading
-// the output. `SlidingWindowTranscriptionUpdate` and `TokenTiming` are both
-// publicly constructible, so the whole mapping can be driven from a literal.
+// actor that cannot be constructed without four compiled CoreML models. The
+// token-revision types and `TokenTiming` are all publicly constructible, so the
+// whole mapping can be driven from literals.
 //
-// What is pinned here is the mapping's contract with the library, which was
-// read out of FluidAudio v0.15.6 rather than inferred from short utterances:
-// each update carries only the new, deduplicated tokens, so it is a finished
-// piece of transcript that will never be revised, and `isConfirmed` is a
-// statement about the piece before it.
+// What is pinned here is the mapping's contract with FluidAudio's revision
+// stream: a revision keeps a prefix of the tokens held, appends new ones, and
+// moves an irrevocable count that never shrinks. The first test is the defect
+// that made this file change - a seam word published twice.
+//
+// Token strings are written the way the library hands them over: a piece that
+// starts a word carries a leading space (the library has already turned the
+// SentencePiece marker into one), and a continuation or a punctuation mark
+// carries none.
 
 import FluidAudio
 import Foundation
@@ -23,198 +26,221 @@ import Testing
 
 @Suite("Sliding window segments")
 struct SlidingWindowSegmentsTests {
-    static func timings(
-        _ words: [(String, Double, Double)]
-    ) -> [TokenTiming] {
-        words.enumerated().map { index, entry in
-            // A leading U+2581 is SentencePiece's word-boundary marker, which
-            // is what `buildWordTimings` groups on. Without it every token
-            // joins the previous word and a two-word update comes back as one.
-            TokenTiming(
-                token: "\u{2581}" + entry.0, tokenId: index,
-                startTime: entry.1, endTime: entry.2, confidence: 0.9)
+    /// One revision stream, with the bookkeeping a real manager does.
+    struct Stream {
+        var segments: SlidingWindowSegments
+        let job = UUID()
+        var held = 0
+        var ordinal = 0
+
+        init(language: String? = nil, wantWords: Bool = true) {
+            segments = SlidingWindowSegments(language: language, wantWords: wantWords)
+        }
+
+        /// Keep `retain` tokens (all of them by default), append `pieces`, and
+        /// declare `stable` of the result irrevocable.
+        mutating func send(
+            retain: Int? = nil,
+            _ pieces: [TokenTiming],
+            stable: Int,
+            terminal: Bool = false,
+            received: Double = 60
+        ) throws -> [LiveEvent] {
+            let kept = retain ?? held
+            let revision = SlidingWindowTokenRevision(
+                jobID: job, ordinal: ordinal + 1, previousTokenCount: held,
+                retainedTokenCount: kept, stableTokenCount: stable,
+                window: 0..<1, center: 0..<1, isTerminal: terminal)
+            let events = try segments.absorb(
+                SlidingWindowTokenUpdate(tokens: pieces, revision: revision),
+                receivedSeconds: received)
+            ordinal += 1
+            held = kept + pieces.count
+            return events
         }
     }
 
-    /// The segment inside a final, or nil for anything else - including a
-    /// partial, which this mapping must never produce.
-    static func final(_ event: LiveEvent?) -> Segment? {
-        guard case .final(let segment)? = event else { return nil }
-        return segment
-    }
-
-    static func update(
-        _ text: String,
-        confirmed: Bool = true,
-        confidence: Float = 0.9,
-        timings: [TokenTiming] = []
-    ) -> SlidingWindowTranscriptionUpdate {
-        SlidingWindowTranscriptionUpdate(
-            text: text, isConfirmed: confirmed, confidence: confidence,
-            timestamp: Date(), tokenIds: [], tokenTimings: timings)
-    }
-
-    @Test("an unconfirmed update is a final, not a partial")
-    func unconfirmedIsStillFinal() {
-        // The defect this pins cost the last utterance of every short session.
-        // `isConfirmed` false does not mean "this text may change" - the
-        // library never re-sends a window - it means the manager has not yet
-        // promoted the PREVIOUS window out of its volatile slot. Waiting for a
-        // confirmation that is never sent loses the text outright.
-        var mapper = SlidingWindowSegments(language: "en-US", wantWords: true)
-        let event = mapper.absorb(Self.update("the last thing I said", confirmed: false))
-        #expect(Self.final(event) != nil)
-        #expect(mapper.finals.count == 1)
-        #expect(mapper.finals.first?.text == "the last thing I said")
-    }
-
-    @Test("updates are appended in order with sequential ids")
-    func idsAndOrder() {
-        var mapper = SlidingWindowSegments(language: "en-US", wantWords: true)
-        _ = mapper.absorb(Self.update("first window"))
-        _ = mapper.absorb(Self.update("second window", confirmed: false))
-        _ = mapper.absorb(Self.update("third window"))
-
-        #expect(mapper.finals.map(\.id) == [0, 1, 2])
-        #expect(mapper.finals.map(\.text) == ["first window", "second window", "third window"])
-    }
-
-    @Test("an empty update is dropped rather than published")
-    func emptyUpdate() {
-        var mapper = SlidingWindowSegments()
-        #expect(mapper.absorb(Self.update("")) == nil)
-        #expect(mapper.absorb(Self.update("   \n ")) == nil)
-        #expect(mapper.finals.isEmpty)
-        // And it does not consume an id, so the segment that follows is still 0.
-        let segment = Self.final(mapper.absorb(Self.update("real text")))
-        #expect(segment?.id == 0)
-    }
-
-    @Test("the span comes from the token timings")
-    func spanFromTimings() {
-        var mapper = SlidingWindowSegments(language: "en-US", wantWords: true)
-        let segment = Self.final(mapper.absorb(Self.update(
-            "hello there",
-            timings: Self.timings([("hello", 13.5, 14.0), ("there", 14.0, 14.6)]))))
-
-        #expect(segment?.start == 13.5)
-        #expect(segment?.end == 14.6)
-        #expect(segment?.words?.count == 2)
-        #expect(segment?.words?.first?.text.contains("hello") == true)
-    }
-
-    @Test("the span survives wantWords being false")
-    func spanIndependentOfWantWords() {
-        // The regression: gating the timing computation on `wantWords` left
-        // every segment at 0..0, which never advances the session clock and
-        // makes every refinement slice empty. The payload is optional; the
-        // span is not.
-        var mapper = SlidingWindowSegments(language: "en-US", wantWords: false)
-        let segment = Self.final(mapper.absorb(Self.update(
-            "hello there",
-            timings: Self.timings([("hello", 13.5, 14.0), ("there", 14.0, 14.6)]))))
-
-        #expect(segment?.start == 13.5)
-        #expect(segment?.end == 14.6)
-        #expect(segment?.words == nil)
-    }
-
-    @Test("a window with no timings borrows the previous segment's end")
-    func noTimings() {
-        var mapper = SlidingWindowSegments(language: "en-US", wantWords: true)
-        _ = mapper.absorb(Self.update(
-            "first", timings: Self.timings([("first", 0, 11.2)])))
-        let second = Self.final(mapper.absorb(Self.update("second")))
-
-        // Not zero, and not a fabricated range: an empty span at the end of
-        // what is known beats a span that claims audio it cannot describe.
-        #expect(second?.start == 11.2)
-        #expect(second?.end == 11.2)
-        #expect(second?.words == nil)
-    }
-
-    @Test("a window whose timings step backwards does not produce an overlapping span")
-    func monotonicSpans() {
-        // The fixture is the point. An already-monotonic one - which is what
-        // the first version of this test used - pins nothing at all: the
-        // assertion is then a property of the literal, and deleting the clamp
-        // leaves it green.
-        //
-        // These numbers are the library's, not an invention. The final-window
-        // re-decode backs its emission cutoff off by five encoder frames
-        // (`redecodeEmissionJitterFrames`, 0.40 s at 0.08 s a frame) because a
-        // re-decoded token can land a few frames from where it first emitted,
-        // so a flush window can legitimately open before the previous window
-        // closed.
-        var mapper = SlidingWindowSegments(language: "en-US", wantWords: true)
-        _ = mapper.absorb(Self.update("one", timings: Self.timings([("one", 0.5, 11.0)])))
-        let flush = Self.final(mapper.absorb(Self.update(
-            "two", timings: Self.timings([("two", 10.6, 12.0)]))))
-
-        // Moved forward to where the previous segment ended, not left at 10.6.
-        #expect(flush?.start == 11.0)
-        #expect(flush?.end == 12.0)
-        // The words keep the times the audio actually had. Only the span the
-        // transcript is ordered and sliced by is clamped.
-        #expect(flush?.words?.first?.start == 10.6)
-
-        for (earlier, later) in zip(mapper.finals, mapper.finals.dropFirst()) {
-            #expect(later.start >= earlier.end)
-            #expect(later.end >= later.start)
+    /// Pieces at one per 0.4 s from `start`, each 0.3 s long.
+    static func pieces(_ texts: [String], from start: Double = 0) -> [TokenTiming] {
+        texts.enumerated().map { index, text in
+            let begin = start + Double(index) * 0.4
+            return TokenTiming(
+                token: text, tokenId: index, startTime: begin, endTime: begin + 0.3,
+                confidence: 0.9)
         }
     }
 
-    @Test("a backwards window that would invert its own span collapses rather than inverting")
-    func backwardsWindowDoesNotInvert() {
-        var mapper = SlidingWindowSegments(language: "en-US", wantWords: true)
-        _ = mapper.absorb(Self.update("one", timings: Self.timings([("one", 0.5, 11.0)])))
-        // Entirely behind the frontier: both bounds land on it rather than
-        // producing a segment that ends before it starts.
-        let behind = Self.final(mapper.absorb(Self.update(
-            "two", timings: Self.timings([("two", 10.2, 10.8)]))))
-
-        #expect(behind?.start == 11.0)
-        #expect(behind?.end == 11.0)
+    static func finals(_ events: [LiveEvent]) -> [Segment] {
+        events.compactMap {
+            guard case .final(let segment) = $0 else { return nil }
+            return segment
+        }
     }
 
-    @Test("every update becomes a final, never a partial")
-    func everyUpdateIsFinal() {
-        // The commit's headline claim, and until this test the one thing the
-        // suite could not see: the decision lived at the call site inside the
-        // actor, so putting `isConfirmed ? .final : .partial` back left all
-        // nine tests green while restoring the defect they were written for.
-        //
-        // A partial here would be a promise of a correction the library never
-        // sends: each window's tokens are deduplicated against everything
-        // decoded so far, so its text is new and final the moment it arrives.
-        var mapper = SlidingWindowSegments(language: "en-US", wantWords: true)
-        for update in [
-            Self.update("confirmed piece", confirmed: true),
-            Self.update("unconfirmed piece", confirmed: false),
-        ] {
-            switch mapper.absorb(update) {
-            case .final: break
-            case .partial(let segment):
-                Issue.record("published a partial: \(segment.text)")
-            case nil:
-                Issue.record("published nothing")
-            }
+    static func partials(_ events: [LiveEvent]) -> [Segment] {
+        events.compactMap {
+            guard case .partial(let segment) = $0 else { return nil }
+            return segment
         }
-        #expect(mapper.finals.count == 2)
+    }
+
+    static func transcript(_ segments: [Segment]) -> String {
+        segments.map(\.text).joined(separator: " ")
+    }
+
+    @Test("a re-spelled seam word replaces the one it revises, never doubles")
+    func seamWordIsReplaced() throws {
+        // Measured on 2026-12-12: the text updates published "a courageous.
+        // courageous act", because a window re-spelled the previous window's
+        // last word and the edit was not in the update's text. In the revision
+        // stream the same seam is a retained count that drops that word.
+        var stream = Stream()
+        _ = try stream.send(
+            Self.pieces([" sometimes", " a", " cour", "ageous", "."]), stable: 2)
+        let events = try stream.send(
+            retain: 2,
+            Self.pieces([" courageous", " act", "."], from: 1),
+            stable: 5, terminal: true)
+        let text = Self.transcript(stream.segments.finals)
+        #expect(text == "sometimes a courageous act.")
+        #expect(Self.partials(events).isEmpty)
+    }
+
+    @Test("a seam revision after a sentence cut keeps each final's words aligned")
+    func seamAfterSentenceCut() throws {
+        // The word cursor in `FluidStreamingSegments` advances when a sentence
+        // closes; a later revision that retires the frontier word must not
+        // leave it pointing at the old spelling.
+        var stream = Stream()
+        _ = try stream.send(
+            Self.pieces([" Hello", " world", ".", " Sometimes", " a", " cour", "ageous", "."]),
+            stable: 5)
+        _ = try stream.send(
+            retain: 5, Self.pieces([" courageous", " act", "."], from: 3), stable: 7)
+        _ = try stream.send([], stable: 8, terminal: true)
+        let finals = stream.segments.finals
+        #expect(finals.map(\.text) == ["Hello world.", "Sometimes a courageous act."])
+        #expect(finals.map { $0.words?.map(\.text) ?? [] } == [
+            ["Hello", "world."], ["Sometimes", "a", "courageous", "act."],
+        ])
+    }
+
+    @Test("the volatile last word shows in a partial and not in a final")
+    func volatileWordIsPartialOnly() throws {
+        var stream = Stream()
+        let events = try stream.send(Self.pieces([" one", " two", " three"]), stable: 2)
+        #expect(Self.finals(events).isEmpty)
+        #expect(Self.partials(events).map(\.text) == ["one two three"])
+    }
+
+    @Test("a sentence closes from the irrevocable text while the last word waits")
+    func sentenceClosesFromStableText() throws {
+        var stream = Stream()
+        let events = try stream.send(
+            Self.pieces([" Hello", " world", ".", " Next", " thing"]), stable: 4)
+        #expect(Self.finals(events).map(\.text) == ["Hello world."])
+        #expect(Self.partials(events).map(\.text) == ["Next thing"])
+    }
+
+    @Test("the terminal revision publishes everything, the last word included")
+    func terminalPublishesAll() throws {
+        var stream = Stream()
+        _ = try stream.send(Self.pieces([" one", " two", " three"]), stable: 2)
+        let events = try stream.send([], stable: 3, terminal: true)
+        #expect(Self.transcript(Self.finals(events)) == "one two three")
+        #expect(Self.partials(events).isEmpty)
+        #expect(stream.segments.isTerminal)
+    }
+
+    @Test("a flush without the terminal revision publishes what is held, once")
+    func flushIsIdempotent() throws {
+        var stream = Stream()
+        _ = try stream.send(Self.pieces([" one", " two", " three"]), stable: 2)
+        let first = stream.segments.flush(receivedSeconds: 60)
+        #expect(Self.transcript(Self.finals(first)) == "one two three")
+        #expect(stream.segments.flush(receivedSeconds: 60).isEmpty)
+    }
+
+    @Test("an <unk> token is counted for the revision but never shown")
+    func unknownIsCountedNotShown() throws {
+        var stream = Stream()
+        _ = try stream.send(Self.pieces([" said", "<unk>", " hello", " there"]), stable: 3)
+        // Three tokens are irrevocable, and the count includes the `<unk>`: a
+        // revision keeping 3 must keep " hello", not drop it.
+        _ = try stream.send(retain: 3, Self.pieces([" friend"], from: 2), stable: 4, terminal: true)
+        #expect(Self.transcript(stream.segments.finals) == "said hello friend")
+    }
+
+    @Test("a revision that does not follow the tokens held is refused")
+    func lineageIsChecked() throws {
+        var wrongCount = Stream()
+        _ = try wrongCount.send(Self.pieces([" one", " two"]), stable: 1)
+        wrongCount.held = 5
+        #expect(throws: SpeechError.self) {
+            try wrongCount.send(Self.pieces([" three"]), stable: 2)
+        }
+
+        var belowStable = Stream()
+        _ = try belowStable.send(Self.pieces([" one", " two", " three"]), stable: 2)
+        #expect(throws: SpeechError.self) {
+            try belowStable.send(retain: 1, Self.pieces([" x"]), stable: 2)
+        }
+
+        var shrinking = Stream()
+        _ = try shrinking.send(Self.pieces([" one", " two", " three"]), stable: 2)
+        #expect(throws: SpeechError.self) {
+            try shrinking.send(Self.pieces([" four"]), stable: 1)
+        }
+
+        var skipped = Stream()
+        _ = try skipped.send(Self.pieces([" one"]), stable: 0)
+        skipped.ordinal += 1
+        #expect(throws: SpeechError.self) {
+            try skipped.send(Self.pieces([" two"]), stable: 1)
+        }
+
+        var afterEnd = Stream()
+        _ = try afterEnd.send(Self.pieces([" one"]), stable: 1, terminal: true)
+        #expect(throws: SpeechError.self) {
+            try afterEnd.send(Self.pieces([" two"]), stable: 2)
+        }
+    }
+
+    @Test("a final's span and words come from the token clock")
+    func spanFromTokens() throws {
+        var stream = Stream()
+        _ = try stream.send(
+            Self.pieces([" Hello", " world", "."], from: 2), stable: 3, terminal: true)
+        let segment = try #require(stream.segments.finals.first)
+        #expect(segment.start == 2)
+        // "world." ends with the "." piece: 2 + 2 * 0.4 + 0.3.
+        #expect(abs(segment.end - 3.1) < 1e-9)
+        #expect(segment.words?.map(\.text) == ["Hello", "world."])
+    }
+
+    @Test("without word timestamps the span still comes from the tokens")
+    func spanWithoutWords() throws {
+        var stream = Stream(wantWords: false)
+        _ = try stream.send(Self.pieces([" Hello", " world"], from: 4), stable: 2, terminal: true)
+        let segment = try #require(stream.segments.finals.first)
+        #expect(segment.start == 4)
+        #expect(segment.words == nil)
     }
 
     @Test("the language tag is stamped as a primary subtag")
-    func languageTag() {
-        var mapper = SlidingWindowSegments(language: "pl-PL", wantWords: true)
-        #expect(Self.final(mapper.absorb(Self.update("dzien dobry")))?.language == "pl")
-        var none = SlidingWindowSegments(language: nil, wantWords: true)
-        #expect(Self.final(none.absorb(Self.update("hello")))?.language == nil)
+    func languageSubtag() throws {
+        var stream = Stream(language: "pl-PL")
+        _ = try stream.send(Self.pieces([" dobry", " wieczor"]), stable: 2, terminal: true)
+        #expect(stream.segments.finals.map(\.language) == ["pl"])
     }
 
-    @Test("the update's confidence reaches the segment")
-    func confidence() {
-        var mapper = SlidingWindowSegments()
-        let segment = Self.final(mapper.absorb(Self.update("text", confidence: 0.42)))
-        #expect(segment?.confidence == 0.42)
+    @Test("a revision that only retires tokens is applied, not ignored")
+    func retireOnlyRevision() throws {
+        var stream = Stream()
+        _ = try stream.send(Self.pieces([" one", " two", " tree"]), stable: 2)
+        let events = try stream.send(retain: 2, [], stable: 2)
+        #expect(Self.partials(events).map(\.text) == ["one two"])
+        _ = try stream.send(Self.pieces([" three"], from: 1), stable: 3, terminal: true)
+        #expect(Self.transcript(stream.segments.finals) == "one two three")
     }
 }

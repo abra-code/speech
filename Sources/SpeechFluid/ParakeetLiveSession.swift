@@ -5,54 +5,40 @@
 // to Apple in every language spike 2 measured. Parakeet v3 streams 25 languages
 // including Polish, which is the claim the whole product rests on.
 //
-// FluidAudio's `SlidingWindowAsrManager` is a third streaming shape, and the
-// first version of this file mapped it wrongly in three separate ways because
-// the mapping was inferred from short test utterances. What it actually does,
-// read out of the library rather than guessed at:
+// FluidAudio's `SlidingWindowAsrManager` is a third streaming shape. It runs the
+// offline encoder over overlapping windows: a window is assembled and decoded
+// once `chunk + right` seconds of audio have arrived - 13 s with the config
+// here - and once every `chunk` seconds (11 s) after that. Nothing is published
+// before the first one.
 //
-//   1. A window is assembled and decoded once `chunk + right` seconds of audio
-//      have arrived - 13 s with the config here - and once every `chunk`
-//      seconds (11 s) after that. Nothing is emitted before the first one.
-//   2. Each window's tokens are deduplicated against everything decoded so far,
-//      and the update carries the text of ONLY the new tokens. Updates are
-//      therefore non-overlapping, append-only pieces of one transcript, and no
-//      piece is ever revised.
-//   3. `isConfirmed` on an update is not about that update. It says the
-//      PREVIOUS piece has been promoted out of the manager's volatile slot. A
-//      piece marked unconfirmed is not provisional text - it is the same
-//      never-revised piece, arriving before the manager is willing to settle
-//      its predecessor.
+// This session reads the manager's token-revision stream, `tokenUpdates`, and
+// not its older text updates. The text updates stopped being append-only after
+// FluidAudio 0.17.7: a window can re-spell the previous window's last word, and
+// appending them doubled that word. What a revision says, and how revisions
+// become segments, is in `SlidingWindowSegments`.
 //
-// So every update becomes a `segment.final`, and this row emits no partials at
-// all. That is a real and uncomfortable property worth stating plainly rather
-// than dressing up: on this row, live means a block of text roughly every 11
-// seconds, with nothing for the first 13. Apple's rows and the ggml rows both
-// give word-by-word feedback; this one gives languages instead.
+// Three properties of the library this file is built around:
 //
-// The three corrections the first version needed, each of which was a defect:
+// `finish()` returns the WHOLE transcript, not a remainder. Emitting its return
+// value as a trailing segment duplicated the entire session's text on any run
+// past 13 seconds. It is called for its flush - it ends the input, decodes the
+// last window and sends the terminal revision - and its return value is
+// deliberately discarded.
 //
-// `finish()` returns the WHOLE transcript, not a remainder - it rebuilds text
-// from every accumulated token. Emitting its return value as a trailing segment
-// duplicated the entire session's text on any run past 13 seconds. It is called
-// for its flush and its return value is deliberately discarded.
+// `tokenUpdates` takes one subscriber per job, and only before any audio: a
+// second read, or a late one, gets a stream that fails at once. It is read
+// exactly once, in `start`, before `startStreaming`.
 //
-// Unconfirmed updates carry text, and `volatileTranscript` is assigned that
-// same string. Polling the property could therefore never learn anything the
-// update stream had not already delivered, and it published the previous
-// segment's text under the next segment's id. The poll is gone, along with the
-// per-buffer actor round trip that was blamed for starving the feed.
+// A failed window ends the token stream for the rest of the job, on purpose:
+// the library will not resume a revision lineage across a lost window. The
+// text updates used to carry on past a failure with a gap in the transcript.
+// This session stops instead - its next `feed` throws - and what was decoded
+// before the failure is published as final, with the failure reported by
+// `finish()`.
 //
-// `finish()` does not close the update stream; only `cancel()` does. Without a
-// `cancel()` after it, the reader parks forever and the join below burns its
-// whole deadline on every single run.
-//
-// One thing the first version got right, and it is still the sharpest edge in
-// the file: `transcriptionUpdates` is a computed property that builds a fresh
-// `AsyncStream` and overwrites the manager's continuation every time it is
-// read. Reading it twice silently orphans the first stream - the reader is
-// still there, awaiting a continuation nothing will ever yield to again. It is
-// read exactly once, in `start`, and before `startStreaming`, so there is no
-// interval in which a window could be decoded with nowhere to put it.
+// Subscribing also changes the decode, slightly and by design: with a
+// subscriber, the manager never retires a token it has already declared
+// irrevocable when it reconciles a window seam.
 
 import AVFoundation
 import Foundation
@@ -78,6 +64,10 @@ actor ParakeetLiveSession: LiveSession {
     private var finished = false
     /// Kept so a second `finish()` rethrows rather than reporting a clean run.
     private var failure: String?
+    /// Why the token stream ended early. Set by the reader; `feed` throws it.
+    private var streamFailure: String?
+    /// Audio handed to the manager, in seconds. What a partial claims to end at.
+    private var fedSeconds: Double = 0
 
     static func make(
         models: AsrModels,
@@ -89,9 +79,9 @@ actor ParakeetLiveSession: LiveSession {
         // a confirmation threshold of 0.80 against 0.85. (`.streaming` also
         // sets `hypothesisChunkSeconds` to 1.0, but nothing in the manager
         // reads it - it is exposed as `hypothesisChunkSamples` and used
-        // nowhere.) Since every update becomes a final here, the threshold
-        // changes only when the manager promotes its own volatile slot, which
-        // this session does not read. The lower value is kept because it is
+        // nowhere.) The threshold decides only when the manager promotes text
+        // into its own confirmed slot, which feeds the text updates this
+        // session does not read. The lower value is kept because it is
         // what the library calls the streaming configuration, not because it
         // has been measured to matter.
         var config = SlidingWindowAsrConfig.streaming
@@ -135,11 +125,10 @@ actor ParakeetLiveSession: LiveSession {
     }
 
     private func start() async throws {
-        // Read the update stream first, and exactly once. Until this property
-        // is read the manager's continuation is nil and a yielded update goes
-        // nowhere, so doing it after `startStreaming` would leave a window -
-        // small, but real - in which a decoded chunk is silently discarded.
-        let updates = await manager.transcriptionUpdates
+        // Subscribe first, and exactly once. The library takes one subscriber
+        // per job and refuses one that arrives after audio, so this has to come
+        // before `startStreaming` and before any `feed`.
+        let updates = await manager.tokenUpdates
         reader = Task { [weak self] in await self?.consume(updates) }
         do {
             // `.microphone` is a label on the source, not a request for one:
@@ -159,7 +148,17 @@ actor ParakeetLiveSession: LiveSession {
 
     func feed(_ audio: CapturedAudio) async throws {
         guard !finishing else { return }
-        await manager.streamAudio(audio.buffer)
+        // Thrown rather than swallowed: after a failed window the manager keeps
+        // decoding but can publish nothing more, so carrying on would look like
+        // a session that went quiet for the rest of the recording.
+        if let streamFailure {
+            throw SpeechError.runtime("'\(catalogID)' stopped transcribing: \(streamFailure)")
+        }
+        let buffer = audio.buffer
+        if buffer.format.sampleRate > 0 {
+            fedSeconds += Double(buffer.frameLength) / buffer.format.sampleRate
+        }
+        await manager.streamAudio(buffer)
     }
 
     func finish() async throws -> [Segment] {
@@ -179,22 +178,26 @@ actor ParakeetLiveSession: LiveSession {
 
         do {
             // Called for its side effect and NOT for its return value, which is
-            // the whole transcript rather than a remainder. What matters here
-            // is that it ends the input stream, which makes the recognizer task
-            // flush the audio left over below one window's worth - and that
-            // flush is yielded as an ordinary update, so it reaches the wire
-            // through the same path every other window does.
+            // the whole transcript rather than a remainder. It ends the input,
+            // decodes the audio left over below one window's worth, sends that
+            // as an ordinary revision and then sends the terminal one, which
+            // closes the token stream.
             _ = try await manager.finish()
         } catch {
             failure = error.localizedDescription
         }
-        // The library closes the update stream only in `cancel()`, never in
-        // `finish()`. Without this the reader is parked on a continuation that
-        // will never yield again and the join below waits out its full
-        // deadline on every run. Buffered updates survive it: an `AsyncStream`
-        // iterator drains what is already in the buffer before it ends.
+        // Not needed to end the token stream, which `finish()` closes on
+        // success and on failure alike. It is here for the recognizer task: a
+        // `finish()` that threw part way must not leave one running.
         await manager.cancel()
         await joinReader()
+        // The terminal revision closes the transcript. Without it - the stream
+        // failed, or the join timed out - the tokens held are still the best
+        // text there is, and nothing will revise them now.
+        publish(segments.flush(receivedSeconds: fedSeconds))
+        if failure == nil, let streamFailure {
+            failure = streamFailure
+        }
 
         finished = true
         continuation.finish()
@@ -223,21 +226,42 @@ actor ParakeetLiveSession: LiveSession {
 
     // MARK: - Updates
 
-    private func consume(_ updates: AsyncStream<SlidingWindowTranscriptionUpdate>) async {
+    private func consume(_ updates: AsyncThrowingStream<SlidingWindowTokenUpdate, Error>) async {
         defer { readerFinished = true }
-        for await update in updates {
-            absorb(update)
+        do {
+            for try await update in updates {
+                publish(try segments.absorb(update, receivedSeconds: fedSeconds))
+            }
+        } catch {
+            // `cancel()` ends the stream with a CancellationError, and so does
+            // this reader's own task being canceled: neither is a failure.
+            if error is CancellationError, finishing || Task.isCancelled { return }
+            streamFailure = streamFailure ?? Self.describe(error)
+            // Publish what was decoded before the failure now, rather than at
+            // `finish()`, which may never come: the pump stops on the throw
+            // from the next `feed`, and its caller may cancel instead.
+            if !finished {
+                publish(segments.flush(receivedSeconds: fedSeconds))
+            }
         }
     }
 
-    /// One update, one event on the wire.
+    /// Hand the mapping's events to the wire, in order.
     ///
-    /// Which event it is belongs to `SlidingWindowSegments` rather than to this
-    /// line, and deliberately: it is the whole mapping, it was wrong once, and
-    /// a decision made here is a decision no test can reach.
-    private func absorb(_ update: SlidingWindowTranscriptionUpdate) {
-        guard let event = segments.absorb(update) else { return }
-        continuation.yield(event)
+    /// What the events are belongs to `SlidingWindowSegments` rather than to
+    /// this file, and deliberately: it is the whole mapping, it was wrong
+    /// twice, and a decision made here is a decision no test can reach.
+    private func publish(_ events: [LiveEvent]) {
+        for event in events { continuation.yield(event) }
+    }
+
+    /// The token stream's errors are a bare enum with no description of their
+    /// own, which `localizedDescription` turns into an opaque "error 1".
+    private static func describe(_ error: Error) -> String {
+        if let error = error as? SlidingWindowTokenStreamError {
+            return "the token stream ended: \(error)"
+        }
+        return error.localizedDescription
     }
 
     /// Waits for the update reader, but not forever.
