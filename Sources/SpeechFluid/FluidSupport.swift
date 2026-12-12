@@ -385,7 +385,7 @@ enum FluidModelFiles {
         }
     }
 
-    /// Parakeet Unified, streaming export.
+    /// Parakeet Unified and Nemotron Unified, streaming export.
     ///
     /// Same repository, same decoder, same joint, same vocabulary, and a
     /// different encoder: `parakeet_unified_encoder_streaming_<L>_<C>_<R>_int8`
@@ -403,10 +403,16 @@ enum FluidModelFiles {
     /// int8 only, with no precision parameter, because only int8 tiers are
     /// catalog rows - see `UnifiedStreamingEngine`. A parameter no caller can
     /// vary is a branch no test can reach.
-    static func unifiedStreaming(tier: UnifiedStreamTier) -> ModelCompletenessCheck {
+    ///
+    /// The checkpoint names the repository folder and every file prefix, and it
+    /// has no default: the two checkpoints share no file name, so a row checked
+    /// against the other checkpoint's names could never read as installed.
+    static func unifiedStreaming(
+        tier: UnifiedStreamTier, checkpoint: UnifiedCheckpoint
+    ) -> ModelCompletenessCheck {
         { rowDirectory in
-            let directory = FluidPaths.unifiedRepo(in: rowDirectory)
-            let names = ModelNames.ParakeetUnified.self
+            let directory = FluidPaths.unifiedRepo(in: rowDirectory, checkpoint: checkpoint)
+            let names = checkpoint.family()
             let required = [
                 names.streamingEncoderFile(precision: .int8, contextSuffix: tier.contextSuffix),
                 names.decoderFile,

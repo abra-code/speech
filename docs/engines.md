@@ -133,12 +133,13 @@ Neural Engine rather than in process footprint, so peak RSS cannot see it and
 They are also the only rows that accept a custom vocabulary, which they
 implement by spotting terms with a separate small CTC model.
 
-Fifteen rows: two Parakeet v3 precisions, three Nemotron streaming chunk tiers,
+Eighteen rows: two Parakeet v3 precisions, three Nemotron streaming chunk tiers,
 two Parakeet Unified precisions, four Parakeet Unified streaming latency tiers,
-two Nemotron Unified precisions, and two helpers that transcribe nothing - the
-CTC spotter behind custom vocabulary, and the Silero detector below.
+two Nemotron Unified precisions, three Nemotron Unified streaming latency tiers,
+and two helpers that transcribe nothing - the CTC spotter behind custom
+vocabulary, and the Silero detector below.
 
-A sixteenth, `fluid.canary-1b-v2@int4`, is built but unlisted. Its entry in
+A nineteenth, `fluid.canary-1b-v2@int4`, is built but unlisted. Its entry in
 `catalog/fluid.json` is `"hidden": true`, which leaves it out of both sides of
 the join below, so neither check reports it; `make` still builds it, so the id
 still works when typed in full.
@@ -201,10 +202,10 @@ two different models.
 
 ### Nemotron Unified is the same engine with a language prompt
 
-`fluid.nemotron-unified@int8` and `@fp16` run NVIDIA's
+`fluid.nemotron-unified@int8`, `@fp16` and `@stream-<ms>` run NVIDIA's
 `nemotron-labs-unified-asr-0.6b`: the Parakeet Unified architecture trained on
 25 European languages, loaded by the same FluidAudio managers and by the same
-engine here. Two things differ from the English rows.
+two engines here. Two things differ from the English rows.
 
 - **The language is chosen when the model loads.** The encoder takes a language
   prompt as an input, and FluidAudio fixes it when the model is loaded, so a
@@ -215,9 +216,13 @@ engine here. Two things differ from the English rows.
 - **No custom vocabulary.** The spotter row is an English model, and nobody has
   measured what its rescoring does to text in the other 24 languages.
 
-Only the offline encoder is a row so far. The repository also publishes
-streaming encoders in three tiers (0.56, 1.12 and 2.08 s), which would be rows
-of their own, as they are for Parakeet Unified.
+The streaming encoders are rows too, as they are for Parakeet Unified:
+`@stream-2080`, `@stream-1120` and `@stream-560`, int8 only, each a separate
+encoder of about 595 MB. The tiers are not Parakeet's: the fastest is
+`70_2_5`, a 0.16 s chunk with 0.40 s of look-ahead, where Parakeet Unified
+offers 0.64 and 0.32 s. The language is fixed when the model loads on these
+rows too, so a live session for another language reloads the model before it
+starts.
 
 ## `ggml.*` - transcribe.cpp, ggml on Metal
 

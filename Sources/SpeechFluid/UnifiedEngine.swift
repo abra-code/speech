@@ -34,10 +34,9 @@ import SpeechCore
 /// one also takes a language prompt, fed to the encoder as an input, and the
 /// manager fixes that prompt when it loads - see `UnifiedEngine.prepare`.
 ///
-/// Only the offline rows exist for `nemotron-unified` so far. Its repository
-/// publishes the same streaming exports as the English one (three tiers rather
-/// than four), which would be rows of their own, as they are for
-/// `parakeet-unified`.
+/// Both checkpoints have offline rows here and streaming rows in
+/// `UnifiedStreamingEngine`: four tiers for `parakeet-unified`, three for
+/// `nemotron-unified`, each a separate encoder download.
 enum UnifiedCheckpoint: Sendable, Equatable {
     case parakeetEnglish
     case nemotronMultilingual
@@ -98,7 +97,7 @@ enum UnifiedCheckpoint: Sendable, Equatable {
 /// One checkpoint, two encoder exports, and the variant is which export plus
 /// which build of it. `.offline` is this file: a 15 s full-attention encoder,
 /// the better accuracy, and no live mode. `.streaming` is
-/// `UnifiedStreamingEngine`: a chunked-attention encoder in four latency tiers,
+/// `UnifiedStreamingEngine`: a chunked-attention encoder in several latency tiers,
 /// a second download of its own, and the row that can answer while somebody is
 /// still talking.
 ///
@@ -134,22 +133,19 @@ enum UnifiedFlavor: Sendable, Equatable {
         case nil, "int8": return .offline(.int8)
         case "fp16": return .offline(.fp16)
         default:
-            // No streaming rows for the multilingual checkpoint yet - see
-            // `UnifiedCheckpoint`.
-            guard checkpoint == .parakeetEnglish else {
-                throw SpeechError.usage(
-                    "unknown variant '@\(variant ?? "")' for \(model) (want @int8 or @fp16)")
-            }
             // Checked before the error is built, so `@stream-640` resolves and
             // `@stream-641` is refused by the same sentence that lists what
             // does exist. One grammar, one message: a variant this rejects is a
-            // row the factory cannot build, and the two must not drift.
-            if let variant, let tier = UnifiedStreamTier.tier(forVariant: variant) {
+            // row the factory cannot build, and the two must not drift. The
+            // tier list is the checkpoint's own - see `UnifiedStreamTier.all`.
+            if let variant,
+               let tier = UnifiedStreamTier.tier(forVariant: variant, checkpoint: checkpoint) {
                 return .streaming(tier)
             }
+            let tiers = UnifiedStreamTier.variants(for: checkpoint).joined(separator: ", @")
             throw SpeechError.usage(
-                "unknown variant '@\(variant ?? "")' for parakeet-unified"
-                + " (want @int8, @fp16, or @\(UnifiedStreamTier.variants.joined(separator: ", @")))")
+                "unknown variant '@\(variant ?? "")' for \(model)"
+                + " (want @int8, @fp16, or @\(tiers))")
         }
     }
 }
@@ -198,7 +194,8 @@ actor UnifiedEngine: TranscriptionEngine {
             self.capabilities = EngineCapabilities(
                 batch: true,
                 // The same reason as the English row below: the streaming
-                // encoders are other bundles, and would be other rows.
+                // encoders are other bundles, and are their own rows,
+                // `fluid.nemotron-unified@stream-<ms>`.
                 live: false,
                 wordTimestamps: true,
                 segmentTimestamps: true,

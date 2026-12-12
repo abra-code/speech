@@ -209,7 +209,7 @@ struct UnifiedStreamingBackendTests {
 
     @Test("every streaming tier now reports live")
     func rowsAreLive() throws {
-        for variant in UnifiedStreamTier.variants {
+        for variant in UnifiedStreamTier.variants(for: .parakeetEnglish) {
             let capabilities = try #require(
                 FluidEngineFactory.capabilities(for: "parakeet-unified", variant: variant))
             #expect(capabilities.live == true)

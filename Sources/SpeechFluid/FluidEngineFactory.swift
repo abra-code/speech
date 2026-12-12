@@ -47,12 +47,15 @@ public enum FluidEngineFactory {
         }
         // The streaming encoder is a second download of the same checkpoint,
         // so these are rows of their own rather than a mode of the two above.
-        for tier in UnifiedStreamTier.all {
-            rows.append((model: "parakeet-unified", variant: tier.variant))
+        for variant in UnifiedStreamTier.variants(for: .parakeetEnglish) {
+            rows.append((model: "parakeet-unified", variant: variant))
         }
-        // The multilingual Unified checkpoint, offline only so far: its
-        // streaming exports would be rows of their own, as they are above.
+        // The multilingual Unified checkpoint, in the same two shapes: the
+        // offline encoder in both precisions, then its own streaming tiers.
         for variant in ["int8", "fp16"] {
+            rows.append((model: "nemotron-unified", variant: variant))
+        }
+        for variant in UnifiedStreamTier.variants(for: .nemotronMultilingual) {
             rows.append((model: "nemotron-unified", variant: variant))
         }
         // Neither of these transcribes, and both are rows a user downloads and
@@ -92,7 +95,7 @@ public enum FluidEngineFactory {
             case .offline(let precision):
                 return UnifiedEngine(spec: spec, checkpoint: checkpoint, precision: precision)
             case .streaming(let tier):
-                return UnifiedStreamingEngine(spec: spec, tier: tier)
+                return UnifiedStreamingEngine(spec: spec, checkpoint: checkpoint, tier: tier)
             }
         case "parakeet-ctc-110m":
             guard spec.variant == nil else {

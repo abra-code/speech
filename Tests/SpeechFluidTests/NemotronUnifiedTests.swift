@@ -2,10 +2,11 @@
 // files land, what makes it complete, and how a language tag becomes the
 // encoder's prompt.
 //
-// The engine is `UnifiedEngine`, shared with `parakeet-unified`, so what is
-// pinned here is only what differs: a second repository whose folder name is
-// two components, `nemotron_unified_*` bundle names, a closed list of 25
-// languages, and a language prompt that the English row does not have.
+// The engines are `UnifiedEngine` and `UnifiedStreamingEngine`, shared with
+// `parakeet-unified`, so what is pinned here is only what differs: a second
+// repository whose folder name is two components, `nemotron_unified_*` bundle
+// names, its own three streaming tiers, a closed list of 25 languages, and a
+// language prompt that the English row does not have.
 
 import FluidAudio
 import Foundation
@@ -133,32 +134,135 @@ struct NemotronUnifiedTests {
 
     // MARK: - Rows and flavors
 
-    @Test("both precisions parse; streaming variants are refused for now")
+    @Test("both precisions and the three published streaming tiers parse; nothing else does")
     func flavorParsing() throws {
         #expect(try UnifiedFlavor.parse(model: "nemotron-unified", variant: nil) == .offline(.int8))
         #expect(try UnifiedFlavor.parse(model: "nemotron-unified", variant: "int8") == .offline(.int8))
         #expect(try UnifiedFlavor.parse(model: "nemotron-unified", variant: "fp16") == .offline(.fp16))
-        // The English row's tiers stay its own: the multilingual repository
-        // publishes different ones, and none of them is a row yet.
-        #expect(throws: SpeechError.self) {
-            _ = try UnifiedFlavor.parse(model: "nemotron-unified", variant: "stream-1120")
+        let tiers = [
+            "stream-2080": "70_13_13", "stream-1120": "70_7_7", "stream-560": "70_2_5",
+        ]
+        for (variant, suffix) in tiers {
+            guard case .streaming(let tier) = try UnifiedFlavor.parse(
+                model: "nemotron-unified", variant: variant)
+            else {
+                Issue.record("\(variant) did not parse as a streaming tier")
+                continue
+            }
+            #expect(tier.contextSuffix == suffix)
+            #expect(tier.variant == variant)
+        }
+        // The English row's two fastest tiers are not published for this
+        // checkpoint, and the multilingual one's fastest is not published for
+        // the English checkpoint.
+        for variant in ["stream-640", "stream-320", "int4"] {
+            #expect(throws: SpeechError.self) {
+                _ = try UnifiedFlavor.parse(model: "nemotron-unified", variant: variant)
+            }
         }
         #expect(throws: SpeechError.self) {
-            _ = try UnifiedFlavor.parse(model: "nemotron-unified", variant: "int4")
+            _ = try UnifiedFlavor.parse(model: "parakeet-unified", variant: "stream-560")
         }
-        #expect(try UnifiedFlavor.parse(model: "parakeet-unified", variant: "stream-1120")
-            == .streaming(UnifiedStreamTier.tier(forVariant: "stream-1120")!))
+        // The refusal lists this checkpoint's own tiers, not the English ones.
+        do {
+            _ = try UnifiedFlavor.parse(model: "nemotron-unified", variant: "stream-640")
+            Issue.record("stream-640 parsed for nemotron-unified")
+        } catch {
+            let message = "\(error)"
+            #expect(message.contains("(want @int8, @fp16, or @stream-2080, @stream-1120, @stream-560)"))
+        }
     }
 
-    @Test("the factory lists both rows and names the repository without its folder")
+    @Test("the factory lists every row and names the repository without its folder")
     func factoryRows() {
         let rows = FluidEngineFactory.catalogRows.filter { $0.model == "nemotron-unified" }
-        #expect(rows.map(\.variant) == ["int8", "fp16"])
+        #expect(rows.map(\.variant)
+            == ["int8", "fp16", "stream-2080", "stream-1120", "stream-560"])
         #expect(FluidEngineFactory.implementedModels.contains("nemotron-unified"))
         // The catalog's `source` is compared with this, and a repository id
-        // has no `/coreml` on the end.
-        #expect(FluidEngineFactory.source(for: "nemotron-unified", variant: "int8")
-            == "FluidInference/nemotron-labs-unified-asr-0.6b-coreml")
+        // has no `/coreml` on the end. One repository for every row.
+        for row in rows {
+            #expect(FluidEngineFactory.source(for: "nemotron-unified", variant: row.variant)
+                == "FluidInference/nemotron-labs-unified-asr-0.6b-coreml")
+        }
+    }
+
+    // MARK: - Streaming rows
+
+    private func streamingRequired(_ checkpoint: UnifiedCheckpoint, _ tier: UnifiedStreamTier) -> [String] {
+        let names = checkpoint.family()
+        return [
+            names.streamingEncoderFile(precision: .int8, contextSuffix: tier.contextSuffix),
+            names.decoderFile,
+            names.jointDecisionFile,
+            names.vocab,
+        ]
+    }
+
+    private func populate(_ row: URL, _ checkpoint: UnifiedCheckpoint, _ tier: UnifiedStreamTier) throws {
+        let repo = FluidPaths.unifiedRepo(in: row, checkpoint: checkpoint)
+        try FileManager.default.createDirectory(at: repo, withIntermediateDirectories: true)
+        for name in streamingRequired(checkpoint, tier) {
+            if name.hasSuffix(".mlmodelc") {
+                try CompiledBundleFixture.writeComplete(at: repo.appendingPathComponent(name))
+            } else {
+                try Data(repeating: 0x7B, count: 32).write(to: repo.appendingPathComponent(name))
+            }
+        }
+    }
+
+    @Test("a streaming tier is installed by its own encoder and nothing else")
+    func streamingCompleteness() throws {
+        let tiers = UnifiedStreamTier.all(for: .nemotronMultilingual)
+        for tier in tiers {
+            let check = FluidModelFiles.unifiedStreaming(tier: tier, checkpoint: .nemotronMultilingual)
+            let row = try makeRow()
+            defer { try? FileManager.default.removeItem(at: row) }
+            #expect(check(row) == false)
+            try populate(row, .nemotronMultilingual, tier)
+            #expect(check(row) == true)
+            // Another tier's download, the offline encoder, or the English
+            // checkpoint's same tier does not install this row.
+            for other in tiers where other != tier {
+                #expect(FluidModelFiles.unifiedStreaming(tier: other, checkpoint: .nemotronMultilingual)(row)
+                    == false, "\(tier.variant) satisfied \(other.variant)")
+            }
+            #expect(FluidModelFiles.unified(precision: .int8, checkpoint: .nemotronMultilingual)(row) == false)
+
+            for missing in streamingRequired(.nemotronMultilingual, tier) {
+                let partial = try makeRow()
+                defer { try? FileManager.default.removeItem(at: partial) }
+                try populate(partial, .nemotronMultilingual, tier)
+                try FileManager.default.removeItem(
+                    at: FluidPaths.unifiedRepo(in: partial, checkpoint: .nemotronMultilingual)
+                        .appendingPathComponent(missing))
+                #expect(check(partial) == false, "removing \(missing) should leave \(tier.variant) incomplete")
+            }
+        }
+
+        let shared = try #require(UnifiedStreamTier.tier(forVariant: "stream-1120", checkpoint: .parakeetEnglish))
+        let english = try makeRow()
+        defer { try? FileManager.default.removeItem(at: english) }
+        try populate(english, .parakeetEnglish, shared)
+        #expect(FluidModelFiles.unifiedStreaming(tier: shared, checkpoint: .nemotronMultilingual)(english) == false)
+    }
+
+    @Test("a streaming row is live, takes a hint, and claims the same languages")
+    func streamingCapabilities() throws {
+        for variant in UnifiedStreamTier.variants(for: .nemotronMultilingual) {
+            let capabilities = try #require(
+                FluidEngineFactory.capabilities(for: "nemotron-unified", variant: variant))
+            #expect(capabilities.live == true)
+            #expect(capabilities.batch == true)
+            #expect(capabilities.languageHint == true)
+            #expect(capabilities.languages == UnifiedCheckpoint.nemotronMultilingual.languages)
+            #expect(capabilities.vocabulary == false)
+        }
+        // The English streaming rows are unchanged.
+        let english = try #require(
+            FluidEngineFactory.capabilities(for: "parakeet-unified", variant: "stream-640"))
+        #expect(english.languages == ["en"])
+        #expect(english.languageHint == false)
     }
 
     // MARK: - Languages

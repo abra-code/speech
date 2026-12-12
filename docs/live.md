@@ -429,10 +429,11 @@ lost. A buffered row that starts showing the freeze is the signal to widen it.
 
 ## The `fluid` rows
 
-Three families of them stream. Two answer the same question - a language Apple
+Four families of them stream. Two answer the same question - a language Apple
 does not have - differently enough that both are worth keeping. The third is
-English only and is here for a different reason: it is the only row whose
-latency is a dial the caller turns.
+English only and is here for a different reason: its latency is a dial the
+caller turns. The fourth, Nemotron Unified, is that same dial in 25 European
+languages, and has not been measured live yet.
 
 ### `fluid.parakeet-v3`, the row with the most languages
 
@@ -692,6 +693,16 @@ manager - `consumeTokenTimings()` *drains* rather than reads, so the back-fill
 that gives each token a real duration stops at the poll boundary and the session
 has to carry it across. See `StreamingTokenTimings`.
 
+### `fluid.nemotron-unified@stream-*`, the same dial in 25 languages
+
+The multilingual Unified checkpoint, streamed the same way through the same
+engine. Three tiers are published: `@stream-2080`, `@stream-1120` and
+`@stream-560`, the last a 0.16 s chunk with 0.40 s of look-ahead. The language
+prompt is fixed when the model loads, so a session for a language other than the
+one the row was prepared for loads the model again before it starts, a few
+seconds from the CoreML cache; with no language the model gets its `auto`
+prompt. Not measured live yet.
+
 ## Measuring it: `eval --live`
 
 ```
@@ -796,3 +807,6 @@ one means nothing for thirteen seconds.
   200-row grid is the open item, and this row adds a second one - a corpus of
   continuous speech, because every FLEURS row is one sentence and no measurement
   taken on them says anything about dictation.
+- **Nemotron Unified live, in any language.** Its three streaming rows load,
+  transcribe and stream, and nothing more is known: no live measurement has
+  been taken on them yet.

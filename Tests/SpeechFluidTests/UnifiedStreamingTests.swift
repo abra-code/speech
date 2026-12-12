@@ -58,7 +58,7 @@ struct UnifiedStreamingTests {
     }
 
     private func tier(_ latencyMs: Int) throws -> UnifiedStreamTier {
-        try #require(UnifiedStreamTier.all.first { $0.latencyMs == latencyMs })
+        try #require(UnifiedStreamTier.all(for: .parakeetEnglish).first { $0.latencyMs == latencyMs })
     }
 
     // MARK: - Tiers
@@ -73,8 +73,8 @@ struct UnifiedStreamingTests {
             (suffix: "70_7_1", latencyMs: 640),
             (suffix: "70_2_2", latencyMs: 320),
         ]
-        #expect(UnifiedStreamTier.all.count == expected.count)
-        for (tier, want) in zip(UnifiedStreamTier.all, expected) {
+        #expect(UnifiedStreamTier.all(for: .parakeetEnglish).count == expected.count)
+        for (tier, want) in zip(UnifiedStreamTier.all(for: .parakeetEnglish), expected) {
             #expect(tier.contextSuffix == want.suffix)
             #expect(tier.latencyMs == want.latencyMs)
             #expect(tier.variant == "stream-\(want.latencyMs)")
@@ -91,14 +91,17 @@ struct UnifiedStreamingTests {
     func tiersAreDistinct() {
         // The variant is a path component in the model store, so two tiers
         // agreeing on one would have them overwrite each other's download.
-        #expect(Set(UnifiedStreamTier.all.map(\.variant)).count == UnifiedStreamTier.all.count)
-        #expect(Set(UnifiedStreamTier.all.map(\.contextSuffix)).count == UnifiedStreamTier.all.count)
+        for checkpoint in [UnifiedCheckpoint.parakeetEnglish, .nemotronMultilingual] {
+            let tiers = UnifiedStreamTier.all(for: checkpoint)
+            #expect(Set(tiers.map(\.variant)).count == tiers.count)
+            #expect(Set(tiers.map(\.contextSuffix)).count == tiers.count)
+        }
     }
 
     @Test("every tier round-trips through its variant, and nothing else does")
     func variantsResolve() throws {
-        for tier in UnifiedStreamTier.all {
-            #expect(UnifiedStreamTier.tier(forVariant: tier.variant) == tier)
+        for tier in UnifiedStreamTier.all(for: .parakeetEnglish) {
+            #expect(UnifiedStreamTier.tier(forVariant: tier.variant, checkpoint: .parakeetEnglish) == tier)
         }
         // A tier that exists in the library but is not published as a bundle,
         // a spelling that would parse as a number, and the offline variants.
@@ -107,7 +110,7 @@ struct UnifiedStreamingTests {
             "int8", "fp16", "",
         ] {
             #expect(
-                UnifiedStreamTier.tier(forVariant: rejected) == nil,
+                UnifiedStreamTier.tier(forVariant: rejected, checkpoint: .parakeetEnglish) == nil,
                 "'\(rejected)' should not name a tier")
         }
     }
@@ -139,7 +142,7 @@ struct UnifiedStreamingTests {
         let tier = try tier(2080)
 
         try populate(row, tier: tier)
-        #expect(FluidModelFiles.unifiedStreaming(tier: tier)(row) == true)
+        #expect(FluidModelFiles.unifiedStreaming(tier: tier, checkpoint: .parakeetEnglish)(row) == true)
     }
 
     @Test("each required file is required")
@@ -153,7 +156,7 @@ struct UnifiedStreamingTests {
             try FileManager.default.removeItem(
                 at: FluidPaths.unifiedRepo(in: row).appendingPathComponent(missing))
             #expect(
-                FluidModelFiles.unifiedStreaming(tier: tier)(row) == false,
+                FluidModelFiles.unifiedStreaming(tier: tier, checkpoint: .parakeetEnglish)(row) == false,
                 "removing \(missing) should leave the row incomplete")
         }
     }
@@ -165,14 +168,14 @@ struct UnifiedStreamingTests {
         // apart on disk.
         var rows: [(tier: UnifiedStreamTier, row: URL)] = []
         defer { for entry in rows { try? FileManager.default.removeItem(at: entry.row) } }
-        for tier in UnifiedStreamTier.all {
+        for tier in UnifiedStreamTier.all(for: .parakeetEnglish) {
             let row = try makeRow()
             try populate(row, tier: tier)
             rows.append((tier, row))
         }
         for installed in rows {
             for candidate in rows {
-                let complete = FluidModelFiles.unifiedStreaming(tier: candidate.tier)(installed.row)
+                let complete = FluidModelFiles.unifiedStreaming(tier: candidate.tier, checkpoint: .parakeetEnglish)(installed.row)
                 #expect(
                     complete == (candidate.tier == installed.tier),
                     "\(candidate.tier.variant) against a \(installed.tier.variant) download")
@@ -204,7 +207,7 @@ struct UnifiedStreamingTests {
         }
         try Data(repeating: 0x7B, count: 32).write(to: repo.appendingPathComponent(names.vocab))
 
-        #expect(FluidModelFiles.unifiedStreaming(tier: tier)(offlineRow) == false)
+        #expect(FluidModelFiles.unifiedStreaming(tier: tier, checkpoint: .parakeetEnglish)(offlineRow) == false)
         #expect(FluidModelFiles.unified(precision: .int8)(streamingRow) == false)
     }
 
@@ -219,7 +222,7 @@ struct UnifiedStreamingTests {
             ModelNames.ParakeetUnified.streamingEncoderFile(
                 precision: .int8, contextSuffix: tier.contextSuffix))
         try FileManager.default.removeItem(at: encoder.appendingPathComponent("coremldata.bin"))
-        #expect(FluidModelFiles.unifiedStreaming(tier: tier)(row) == false)
+        #expect(FluidModelFiles.unifiedStreaming(tier: tier, checkpoint: .parakeetEnglish)(row) == false)
     }
 
     @Test("a staging file left inside a bundle makes it incomplete")
@@ -229,7 +232,7 @@ struct UnifiedStreamingTests {
         let tier = try tier(320)
 
         try populate(row, tier: tier)
-        #expect(FluidModelFiles.unifiedStreaming(tier: tier)(row) == true)
+        #expect(FluidModelFiles.unifiedStreaming(tier: tier, checkpoint: .parakeetEnglish)(row) == true)
 
         let weights = FluidPaths.unifiedRepo(in: row)
             .appendingPathComponent(
@@ -238,7 +241,7 @@ struct UnifiedStreamingTests {
             .appendingPathComponent("weights")
         try FileManager.default.createDirectory(at: weights, withIntermediateDirectories: true)
         try Data().write(to: weights.appendingPathComponent("weight.bin.partial"))
-        #expect(FluidModelFiles.unifiedStreaming(tier: tier)(row) == false)
+        #expect(FluidModelFiles.unifiedStreaming(tier: tier, checkpoint: .parakeetEnglish)(row) == false)
     }
 
     @Test("files loose in the row do not count as an install")
@@ -257,7 +260,7 @@ struct UnifiedStreamingTests {
                 try Data(repeating: 0x7B, count: 32).write(to: row.appendingPathComponent(name))
             }
         }
-        #expect(FluidModelFiles.unifiedStreaming(tier: tier)(row) == false)
+        #expect(FluidModelFiles.unifiedStreaming(tier: tier, checkpoint: .parakeetEnglish)(row) == false)
     }
 
     // MARK: - Rows
@@ -268,7 +271,7 @@ struct UnifiedStreamingTests {
             .filter { $0.model == "parakeet-unified" }
             .compactMap(\.variant)
             .filter { $0.hasPrefix(UnifiedStreamTier.prefix) }
-        #expect(listed == UnifiedStreamTier.variants)
+        #expect(listed == UnifiedStreamTier.variants(for: .parakeetEnglish))
 
         for variant in listed {
             let capabilities = try #require(
@@ -286,11 +289,11 @@ struct UnifiedStreamingTests {
     func rowsDoNotShareADirectory() throws {
         let root = URL(fileURLWithPath: NSTemporaryDirectory())
         var directories: Set<String> = []
-        for variant in UnifiedStreamTier.variants {
+        for variant in UnifiedStreamTier.variants(for: .parakeetEnglish) {
             let spec = try EngineSpec.parse(
                 catalogID: "fluid.parakeet-unified@\(variant)", modelsDirectory: root)
             directories.insert(spec.directory.path)
         }
-        #expect(directories.count == UnifiedStreamTier.variants.count)
+        #expect(directories.count == UnifiedStreamTier.variants(for: .parakeetEnglish).count)
     }
 }

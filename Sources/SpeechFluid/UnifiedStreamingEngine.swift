@@ -1,5 +1,21 @@
-// UnifiedStreamingEngine.swift - `fluid.parakeet-unified@stream-<latencyMs>`,
-// the second encoder export of the Parakeet Unified checkpoint.
+// UnifiedStreamingEngine.swift - `fluid.parakeet-unified@stream-<latencyMs>`
+// and `fluid.nemotron-unified@stream-<latencyMs>`, the streaming encoder
+// exports of the two Unified checkpoints.
+//
+// The two checkpoints share the architecture, the manager and every contract
+// below; what differs is the file prefix, the vocabulary, the tier list, and
+// the language. Nemotron Unified is the same model trained on 25 European
+// languages, and its encoder takes a language prompt that FluidAudio fixes
+// when the model loads - so its rows reload for a different language exactly
+// as the offline `UnifiedEngine` does. Its three published tiers, read from
+// `FluidInference/nemotron-labs-unified-asr-0.6b-coreml`:
+//
+//     70_13_13   2.08 s   595_989_748 bytes int8
+//     70_7_7     1.12 s   595_383_832
+//     70_2_5     0.56 s   595_030_607
+//
+// The rest of this header was written for the English checkpoint, and its
+// figures are that checkpoint's.
 //
 // The offline row's capability record used to say live mode there would be a
 // wiring job on weights already downloaded. That was wrong, and this file is
@@ -80,56 +96,85 @@ struct UnifiedStreamTier: Sendable, Equatable {
     /// obvious: a 0.16 s chunk with 1.04 s of look-ahead is not a fast tier.
     let right: Int
 
-    var config: UnifiedConfig {
+    /// The manager's configuration for this tier and a checkpoint's family -
+    /// which, for the multilingual checkpoint, carries the language prompt.
+    func config(family: UnifiedModelFamily) -> UnifiedConfig {
+        UnifiedConfig(leftFrames: left, chunkFrames: chunk, rightFrames: right, family: family)
+    }
+
+    /// The frame shape alone. The family does not change either derived value
+    /// below, so they do not ask for one.
+    private var shape: UnifiedConfig {
         UnifiedConfig(leftFrames: left, chunkFrames: chunk, rightFrames: right)
     }
 
     /// The suffix FluidAudio builds its encoder file name from.
-    var contextSuffix: String { config.contextSuffix }
+    var contextSuffix: String { shape.contextSuffix }
 
     /// Chunk plus look-ahead, in milliseconds: the theoretical delay between a
     /// word being spoken and the encoder being able to see all of it.
-    var latencyMs: Int { config.latencyMs }
+    var latencyMs: Int { shape.latencyMs }
 
     /// The `@` variant this tier is addressed by.
     var variant: String { "\(UnifiedStreamTier.prefix)\(latencyMs)" }
 
     static let prefix = "stream-"
 
-    /// Every tier published in `FluidInference/parakeet-unified-en-0.6b-coreml`,
-    /// checked against the repository listing rather than against the library's
-    /// default, which names only the first.
+    /// Every tier a checkpoint's repository publishes, checked against the
+    /// repository listing rather than against the library's default, which
+    /// names only the first.
     ///
-    /// All four are shipped, unlike the Nemotron row where a fourth tier was
-    /// dropped. The reason they are not comparable: Nemotron's extra tier was
-    /// slower than one already listed with no accuracy to show for it, whereas
-    /// these four are a monotonic latency dial from 2.08 s down to 0.32 s and
-    /// nothing in the published figures says where it stops being worth it.
-    /// That is a question for a measurement, and a row has to exist before the
-    /// instrument can measure it.
-    static let all: [UnifiedStreamTier] = [
-        UnifiedStreamTier(left: 70, chunk: 13, right: 13),
-        UnifiedStreamTier(left: 70, chunk: 7, right: 7),
-        UnifiedStreamTier(left: 70, chunk: 7, right: 1),
-        UnifiedStreamTier(left: 70, chunk: 2, right: 2),
-    ]
+    /// Parakeet Unified ships four, and all four are rows, unlike
+    /// `fluid.nemotron-multilingual`, where a fourth chunk size was dropped.
+    /// The reason they are not comparable: that row's extra tier was slower
+    /// than one already listed with no accuracy to show for it, whereas these
+    /// four are a monotonic latency dial from 2.08 s down to 0.32 s and nothing
+    /// in the published figures says where it stops being worth it. That is a
+    /// question for a measurement, and a row has to exist before the instrument
+    /// can measure it.
+    ///
+    /// Nemotron Unified ships three, and the fastest is not Parakeet's: `70_2_5`
+    /// is a 0.16 s chunk with 0.40 s of look-ahead, 0.56 s in all, where
+    /// Parakeet's two fastest are `70_7_1` and `70_2_2`.
+    static func all(for checkpoint: UnifiedCheckpoint) -> [UnifiedStreamTier] {
+        switch checkpoint {
+        case .parakeetEnglish:
+            return [
+                UnifiedStreamTier(left: 70, chunk: 13, right: 13),
+                UnifiedStreamTier(left: 70, chunk: 7, right: 7),
+                UnifiedStreamTier(left: 70, chunk: 7, right: 1),
+                UnifiedStreamTier(left: 70, chunk: 2, right: 2),
+            ]
+        case .nemotronMultilingual:
+            return [
+                UnifiedStreamTier(left: 70, chunk: 13, right: 13),
+                UnifiedStreamTier(left: 70, chunk: 7, right: 7),
+                UnifiedStreamTier(left: 70, chunk: 2, right: 5),
+            ]
+        }
+    }
 
-    /// The tier a variant names, or nil for anything else.
+    /// The tier a variant names for a checkpoint, or nil for anything else.
     ///
     /// Compared against the spelling this type produces rather than parsed back
     /// out of it, so `@stream-0640` and `@stream-640ms` are refused instead of
     /// quietly becoming a second name for one row. One id, one directory in the
-    /// store, one row in a measurement.
+    /// store, one row in a measurement. The checkpoint matters because the two
+    /// tier lists differ: `@stream-640` is a Parakeet row and not a Nemotron
+    /// one.
     ///
     /// Nil rather than throwing, because "this is not a streaming variant" and
     /// "this is a streaming variant naming a tier that does not exist" are
     /// different answers and only the caller can tell which one matters.
-    static func tier(forVariant variant: String) -> UnifiedStreamTier? {
-        all.first { $0.variant == variant }
+    static func tier(forVariant variant: String, checkpoint: UnifiedCheckpoint) -> UnifiedStreamTier? {
+        all(for: checkpoint).first { $0.variant == variant }
     }
 
-    /// Every streaming variant, for an error message and for the catalog.
-    static var variants: [String] { all.map(\.variant) }
+    /// Every streaming variant of a checkpoint, for an error message and for
+    /// the catalog.
+    static func variants(for checkpoint: UnifiedCheckpoint) -> [String] {
+        all(for: checkpoint).map(\.variant)
+    }
 }
 
 actor UnifiedStreamingEngine: TranscriptionEngine {
@@ -139,23 +184,31 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
     nonisolated var completenessCheck: ModelCompletenessCheck? { check }
 
     private let spec: EngineSpec
+    private let checkpoint: UnifiedCheckpoint
     private let tier: UnifiedStreamTier
     private let store: ModelStore
 
     private var manager: StreamingUnifiedAsrManager?
+    /// The prompt `manager` was built with. Always `.auto` for the English
+    /// checkpoint, which takes no prompt; for the multilingual one, the
+    /// language a different `prepare` would have to reload for - the same
+    /// load-time fact `UnifiedEngine` documents.
+    private var loadedLanguage: NemotronUnifiedLanguage = .auto
     private var loading: Task<Void, Error>?
     /// Bumped by `unload()`, so a load still suspended inside CoreML when the
     /// engine was unloaded can tell that it has been abandoned. Same shape and
     /// same reason as the other three FluidAudio engines.
     private var epoch = 0
 
-    init(spec: EngineSpec, tier: UnifiedStreamTier) {
+    init(spec: EngineSpec, checkpoint: UnifiedCheckpoint, tier: UnifiedStreamTier) {
         self.spec = spec
+        self.checkpoint = checkpoint
         self.tier = tier
         self.id = spec.catalogID
         self.store = ModelStore(root: spec.modelsDirectory)
-        self.check = FluidModelFiles.unifiedStreaming(tier: tier)
+        self.check = FluidModelFiles.unifiedStreaming(tier: tier, checkpoint: checkpoint)
         FluidNetwork.denyByDefault()
+        let multilingual = checkpoint == .nemotronMultilingual
         self.capabilities = EngineCapabilities(
             batch: true,
             // The manager below is the streaming one, so live mode here is
@@ -176,44 +229,81 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
             // than advertising something untested.
             vocabulary: false,
             diarization: false,
+            // The `auto` prompt identifies the language inside the model, but
+            // the manager does not report which one it picked.
             languageID: false,
-            // One language baked into the checkpoint, so a hint would change
-            // nothing. Same as the offline row.
-            languageHint: false,
-            languages: ["en"],
+            // English: one language baked into the checkpoint, so a hint would
+            // change nothing. Multilingual: a real hint, which picks the
+            // encoder's language prompt when the model loads - see `prepare`.
+            languageHint: multilingual,
+            languages: checkpoint.languages,
             minimumMacOS: "15.0")
     }
 
     // MARK: - Lifecycle
 
+    /// Loads the weights, and for the multilingual checkpoint the language.
+    ///
+    /// The same loop as `UnifiedEngine.prepare`, for the same reason, and kept
+    /// line for line so the two can be read against each other: FluidAudio
+    /// builds the encoder's `prompt_id` once, in `loadModels(from:)`, from the
+    /// family the manager was created with, so a different language is a new
+    /// manager and a second load. The comments on that copy say why each step
+    /// is where it is; the two defects they record - a spin on a finished task,
+    /// and a load that outlived `unload()` - apply here unchanged.
     @discardableResult
     func prepare(language: String?, progress: @escaping LoadProgressHandler) async throws -> String? {
-        if manager != nil { return Self.language }
-        if let loading {
-            try await loading.value
-            return try readyLanguage()
+        let wanted = checkpoint == .nemotronMultilingual ? UnifiedCheckpoint.prompt(for: language) : .auto
+        let entered = epoch
+        var joined: Task<Void, Error>?
+        while true {
+            guard entered == epoch else {
+                throw SpeechError.runtime("'\(id)' was unloaded while preparing")
+            }
+            if manager != nil, loadedLanguage == wanted {
+                return reported(wanted)
+            }
+            if let loading, loading != joined {
+                joined = loading
+                try await loading.value
+                continue
+            }
+            if let current = manager {
+                manager = nil
+                await current.cleanup()
+                continue
+            }
+            let task = Task { try await load(language: wanted, progress: progress) }
+            loading = task
+            defer { if loading == task { loading = nil } }
+            try await task.value
+            guard entered == epoch else {
+                throw SpeechError.runtime("'\(id)' was unloaded while preparing")
+            }
+            return reported(wanted)
         }
-        let started = epoch
-        let task = Task { try await load(progress: progress) }
-        loading = task
-        defer { if started == epoch { loading = nil } }
-        try await task.value
-        return try readyLanguage()
     }
 
-    /// A completed load does not mean a manager is present: `unload()` can land
-    /// between the two, and reporting success there would emit `engine.ready`
-    /// for an engine holding nothing.
-    private func readyLanguage() throws -> String {
-        guard manager != nil else {
-            throw SpeechError.runtime("'\(id)' was unloaded while preparing")
+    /// The language to report for a prompt: "en" for the English checkpoint,
+    /// which has exactly one, and for the multilingual one the hint it was
+    /// loaded with, or nil for `auto`, whose choice the manager does not
+    /// report.
+    private func reported(_ prompt: NemotronUnifiedLanguage) -> String? {
+        switch checkpoint {
+        case .parakeetEnglish: return "en"
+        case .nemotronMultilingual: return prompt == .auto ? nil : prompt.rawValue
         }
-        return Self.language
     }
 
-    private static let language = "en"
+    /// A manager for this row's tier and checkpoint, with the language prompt
+    /// for the multilingual one. Streaming rows are int8 only.
+    private func makeManager(language: NemotronUnifiedLanguage) -> StreamingUnifiedAsrManager {
+        StreamingUnifiedAsrManager(
+            config: tier.config(family: checkpoint.family(language: language)),
+            encoderPrecision: .int8)
+    }
 
-    private func load(progress: @escaping LoadProgressHandler) async throws {
+    private func load(language: NemotronUnifiedLanguage, progress: @escaping LoadProgressHandler) async throws {
         let directory = try store.directory(for: spec)
         switch try store.state(of: spec, isComplete: check) {
         case .installed:
@@ -228,12 +318,13 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
 
         progress(LoadProgress(phase: .compiling))
         let started = epoch
-        let manager = StreamingUnifiedAsrManager(config: tier.config, encoderPrecision: .int8)
+        let manager = makeManager(language: language)
         do {
             // `loadModels(from:)`, never `loadModels(to:)`: the `to:` overload
             // is the download path, and it purges the directory and re-fetches
             // when a load fails. `prepare` must never reach the network.
-            try await manager.loadModels(from: FluidPaths.unifiedRepo(in: directory))
+            try await manager.loadModels(
+                from: FluidPaths.unifiedRepo(in: directory, checkpoint: checkpoint))
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -245,6 +336,7 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
             return
         }
         self.manager = manager
+        self.loadedLanguage = language
     }
 
     /// Fetches the weights. Only `speech models download` calls this.
@@ -261,10 +353,13 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
         FluidNetwork.allowDownloads()
         defer { FluidNetwork.denyByDefault() }
 
-        let installer = StreamingUnifiedAsrManager(config: tier.config, encoderPrecision: .int8)
+        // `auto`: the prompt changes no file, so any language verifies the
+        // download.
+        let installer = makeManager(language: .auto)
         do {
             if check(directory) {
-                try await installer.loadModels(from: FluidPaths.unifiedRepo(in: directory))
+                try await installer.loadModels(
+                    from: FluidPaths.unifiedRepo(in: directory, checkpoint: checkpoint))
             } else {
                 try await installer.loadModels(
                     to: directory,
@@ -275,13 +370,16 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
             throw CancellationError()
         } catch {
             await installer.cleanup()
-            throw Self.installFailure(error, id: id, downloaded: check(directory))
+            throw Self.installFailure(
+                error, id: id, model: checkpoint.model, downloaded: check(directory))
         }
         await installer.cleanup()
         try store.finishInstall(spec, isComplete: check)
     }
 
-    private static func installFailure(_ error: Error, id: String, downloaded: Bool) -> SpeechError {
+    private static func installFailure(
+        _ error: Error, id: String, model: String, downloaded: Bool
+    ) -> SpeechError {
         guard downloaded else {
             return .runtime("downloading '\(id)' failed: \(error.localizedDescription)")
         }
@@ -292,7 +390,7 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
         return .runtime(
             "'\(id)' downloaded but its models could not be loaded on this Mac:"
             + " \(error.localizedDescription). Some chips cannot build an execution plan"
-            + " for an int8 encoder from an intact download - 'fluid.parakeet-unified@fp16'"
+            + " for an int8 encoder from an intact download - 'fluid.\(model)@fp16'"
             + " is the offline encoder in the other precision and does not stream")
     }
 
@@ -302,6 +400,7 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
         loading = nil
         await manager?.cleanup()
         manager = nil
+        loadedLanguage = .auto
     }
 
     // No `validate`. The protocol's default is a no-op, and it is the right
@@ -312,10 +411,31 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
 
     // MARK: - Transcription
 
-    func transcribe(samples: [Float], options: TranscribeOptions) async throws -> [Segment] {
-        guard let manager else {
+    /// The manager, loaded with this call's language prompt, and the language
+    /// to stamp on what it produces.
+    ///
+    /// Not hypothetical for the multilingual checkpoint: `Evaluator` prepares
+    /// every distinct language of a manifest up front, so the prompt left
+    /// loaded is the last one it prepared, and each row's own language has to
+    /// be applied again - as `UnifiedEngine.transcribe` does. No language means
+    /// `auto`. Both are read together, after the last await, so another
+    /// caller's swap cannot pair one prompt's manager with another's language.
+    private func ready(for language: String?) async throws -> (StreamingUnifiedAsrManager, String?) {
+        guard manager != nil else {
             throw SpeechError.runtime("'\(id)': prepare() was not called")
         }
+        if checkpoint == .nemotronMultilingual,
+           UnifiedCheckpoint.prompt(for: language) != loadedLanguage {
+            try await prepare(language: language) { _ in }
+        }
+        guard let manager else {
+            throw SpeechError.runtime("'\(id)' was unloaded while preparing")
+        }
+        return (manager, reported(loadedLanguage))
+    }
+
+    func transcribe(samples: [Float], options: TranscribeOptions) async throws -> [Segment] {
+        let (manager, language) = try await ready(for: options.language)
         guard !samples.isEmpty else { return [] }
 
         let text: String
@@ -393,7 +513,7 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
                 words: words,
                 // No per-utterance confidence from this manager.
                 confidence: nil,
-                language: Self.language)
+                language: language)
         ]
     }
 
@@ -418,20 +538,27 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
     }
 
     func makeLiveSession(options: TranscribeOptions) async throws -> any LiveSession {
-        guard let manager else {
+        guard manager != nil else {
             // "not loaded" rather than "prepare() was not called": after an
             // `unload()` the second is simply wrong, and Speech.app reaches
             // this state that way between jobs.
             throw SpeechError.runtime(
                 "'\(id)' has no models loaded; call prepare() before starting a live session")
         }
+        // The session's language, reloading the prompt if the engine was
+        // prepared for another one. Before the session exists, so a reload
+        // can never pull the manager out from under it.
+        let (manager, language) = try await ready(for: options.language)
         // ONE LIVE SESSION AT A TIME, and it is a contract rather than a guard -
         // the same one `fluid.nemotron-multilingual` carries, for the same
         // reason. The session shares this manager instead of loading a second
         // one, which is why live mode on this row costs no extra 609 MB and no
         // second ANE compile; two concurrent sessions, or a `transcribe()`
         // during a session, would reset each other's decoder state and each
-        // other's window position. Nothing in the CLI can break it - the verbs
+        // other's window position. On the multilingual checkpoint the list is
+        // one longer: a `prepare` or `transcribe` for another language during
+        // a session releases the manager the session is using, to load the
+        // new prompt. Nothing in the CLI can break it - the verbs
         // are sequential and `--refine` refuses the draft engine's own id - so
         // enforcing it would mean a session-lifetime hook for a caller that
         // does not exist yet. Stage 5 is when it does; see plan step 5.10.
@@ -451,7 +578,7 @@ actor UnifiedStreamingEngine: TranscriptionEngine {
         return FluidStreamingSession(
             backend: backend,
             catalogID: id,
-            language: Self.language,
+            language: language,
             wantWords: options.wantWordTimestamps,
             segmentation: options.segmentation)
     }

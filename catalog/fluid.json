@@ -44,12 +44,15 @@
       "engine": "fluid",
       "model": "nemotron-unified",
       "family": "nemotron-unified",
-      "note": "The Parakeet Unified architecture trained on 25 European languages (NVIDIA's nemotron-labs-unified-asr-0.6b). The language hint picks a prompt the encoder is fed when the model loads; with no hint the model identifies the language itself. Offline rows only: the repository's streaming exports are not rows yet.",
+      "note": "The Parakeet Unified architecture trained on 25 European languages (NVIDIA's nemotron-labs-unified-asr-0.6b). The language hint picks a prompt the encoder is fed when the model loads; with no hint the model identifies the language itself. The stream-N variants are the streaming export of the same checkpoint, one per published [left, chunk, right] attention context, each a separate encoder of about 595 MB; N is the theoretical latency in milliseconds, chunk plus look-ahead. The prompt is fixed when the model loads for these rows too.",
       "source": "FluidInference/nemotron-labs-unified-asr-0.6b-coreml",
       "params_m": 600,
       "variants": [
         { "variant": "int8", "precision": "int8", "size_bytes": 626478903, "label": "Nemotron Unified (int8)" },
-        { "variant": "fp16", "precision": "fp16", "size_bytes": 1222481021, "label": "Nemotron Unified (fp16)" }
+        { "variant": "fp16", "precision": "fp16", "size_bytes": 1222481021, "label": "Nemotron Unified (fp16)" },
+        { "variant": "stream-2080", "precision": "int8", "size_bytes": 621837244, "label": "Nemotron Unified streaming 2.08 s (int8)" },
+        { "variant": "stream-1120", "precision": "int8", "size_bytes": 621231328, "label": "Nemotron Unified streaming 1.12 s (int8)" },
+        { "variant": "stream-560", "precision": "int8", "size_bytes": 620878103, "label": "Nemotron Unified streaming 0.56 s (int8)" }
       ]
     },
     {
