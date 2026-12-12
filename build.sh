@@ -4,17 +4,22 @@
 # Usage:
 #   ./build.sh                   # produces build/speech (arm64, ad-hoc signed)
 #   ./build.sh arm64             # the only supported architecture (see below)
-#   ./build.sh --no-update       # build exactly what Package.resolved pins
+#   ./build.sh --update          # move the dependencies to their newest releases first
+#   ./build.sh --no-update       # build the pins without checking for newer ones
 #
-# By default the dependencies are first moved to their newest releases: the
-# Swift packages within Package.swift's ranges (tools/update-packages.sh root,
-# which says what moved and what a range still holds back), and transcribe.cpp
-# (tools/vendor-transcribe.sh --update). Package.resolved and
-# patches/transcribe.cpp/PIN are committed, so a move shows up as a diff to
-# review. --no-update skips both, for a build that has to match a recorded one
-# or a machine with no network. A package update that fails leaves the pins as
-# they were and the build goes on; a transcribe.cpp update that fails stops the
-# build (see below).
+# By default the build uses the committed versions - Package.resolved and
+# patches/transcribe.cpp/PIN - so what is built is what was tested, and checks
+# whether newer ones are out: the Swift packages within Package.swift's ranges
+# (tools/update-packages.sh root --check) and transcribe.cpp (the vendor step
+# looks on every run). Newer versions are listed again at the end of the run, so
+# they are never missed; test them with --update before a release.
+#
+# --update moves both to their newest releases (tools/update-packages.sh root,
+# tools/vendor-transcribe.sh --update); the changed files are committed, so a
+# move shows up as a diff to review. A package update that fails leaves the pins
+# as they were and the build goes on; a transcribe.cpp update that fails stops
+# the build (see below). --no-update skips the package check, for a build that
+# has to match a recorded one or a machine with no network.
 #
 # Mirrors pdfutil's and langid's build.sh deliberately - same contract, same
 # shape, so an applet's update script treats every helper identically. The
@@ -40,7 +45,7 @@
 # No `set -e`: each step that can fail is checked where it runs, so a failure
 # names the step instead of ending the script with nothing said.
 
-usage() { echo "usage: ./build.sh [arm64] [--no-update]"; }
+usage() { echo "usage: ./build.sh [arm64] [--update | --no-update]"; }
 
 fail() {
     echo "build.sh: $*" >&2
@@ -59,9 +64,12 @@ step() {
 CDPATH= cd -P -- "$(/usr/bin/dirname -- "$0")" || fail "cannot change to the directory holding build.sh"
 
 want="arm64"
-update="yes"
+# check (the default): build the pins and list newer versions; yes: --update;
+# no: --no-update.
+update="check"
 while [ $# -gt 0 ]; do
     case "$1" in
+        --update) update="yes" ;;
         --no-update) update="no" ;;
         -h|--help) usage; exit 0 ;;
         -*) echo "build.sh: unknown option '$1'" >&2; usage >&2; exit 1 ;;
@@ -120,7 +128,27 @@ fi
 # committed ones. Anything else - the pins could not be restored, a version
 # string could not be rewritten, an interrupt - is.
 update_result="skipped"
-if [ "$update" = "yes" ]; then
+newer_packages=""
+if [ "$update" = "check" ]; then
+    # The NEWER lines come on stdout, kept for the end of the run; the rest of the
+    # check's output goes to stderr as it happens.
+    check_out="$(/usr/bin/mktemp "${TMPDIR:-/tmp}/speech-check.XXXXXX")"
+    if [ -z "$check_out" ] || [ ! -f "$check_out" ]; then
+        update_result="failed"
+    else
+        ./tools/update-packages.sh root --check > "$check_out"
+        update_status=$?
+        /bin/cat "$check_out"
+        newer_packages="$(/usr/bin/sed -n 's/^.*NEWER: /    /p' "$check_out")"
+        /bin/rm -f "$check_out"
+        case "$update_status" in
+            0) update_result="current" ;;
+            5) update_result="newer" ;;
+            1) update_result="failed" ;;
+            *) fail "the package check stopped (exit $update_status); see above." ;;
+        esac
+    fi
+elif [ "$update" = "yes" ]; then
     # What moved is compared, not the file's bytes: SwiftPM rewrites
     # Package.resolved's originHash whenever the manifest's dependency lines
     # change, with every pin where it was. The literal file is compared too, in
@@ -288,11 +316,32 @@ case "$update_result" in
         echo "      Review and commit Package.resolved and Sources/speech/Environment.swift," >&2
         echo "      and regenerate docs/models.catalog.tsv (see test.sh)." >&2
         ;;
+    newer)
+        echo "NEWER PACKAGE VERSIONS ARE OUT; this build used the committed ones:" >&2
+        printf '%s\n' "$newer_packages" >&2
+        echo "      Test them before a release: ./build.sh --update, then review and commit" >&2
+        echo "      Package.resolved and Sources/speech/Environment.swift." >&2
+        ;;
     failed)
-        echo "WARNING: the package update failed (see above the build log), so this is a" >&2
-        echo "         build of the pins in Package.resolved as they were. --no-update" >&2
-        echo "         skips the attempt." >&2
+        if [ "$update" = "check" ]; then
+            echo "WARNING: the check for newer package versions failed (see above the build" >&2
+            echo "         log); this is a build of the pins in Package.resolved." >&2
+        else
+            echo "WARNING: the package update failed (see above the build log), so this is a" >&2
+            echo "         build of the pins in Package.resolved as they were. --no-update" >&2
+            echo "         skips the attempt." >&2
+        fi
         ;;
 esac
+
+# The same list for an applet's update script, which keeps printing after this
+# one ends: build/newer-packages.txt holds what this build was made
+# without. It is removed when nothing newer was found or nothing was checked,
+# so a stale list never outlives the build it describes.
+if [ -n "$newer_packages" ]; then
+    printf '%s\n' "$newer_packages" > build/newer-packages.txt
+else
+    /bin/rm -f build/newer-packages.txt
+fi
 
 echo "Done."

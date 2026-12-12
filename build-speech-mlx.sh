@@ -8,15 +8,19 @@
 #                                       # answer the Metal toolchain question with
 #                                       # yes rather than asking, for a run with no
 #                                       # terminal to prompt on
-#   ./build-speech-mlx.sh --no-update   # build exactly what Package.resolved pins
+#   ./build-speech-mlx.sh --update      # move the packages to their newest releases first
+#   ./build-speech-mlx.sh --no-update   # build the pins without checking for newer ones
 #
-# By default the Swift package dependencies are first moved to the newest
-# releases project.yml's ranges allow (tools/update-packages.sh speech-mlx,
-# which says what moved and what a range still holds back). The project's
-# Package.resolved is committed, so a move shows up as a diff to review.
-# --no-update skips that, for a build that has to match a recorded measurement
-# or a machine with no network. An update that fails leaves the pins as they
-# were and the build goes on.
+# By default the build uses the committed Package.resolved, so what is built is
+# what was tested, and checks whether newer releases are out within
+# project.yml's ranges (tools/update-packages.sh speech-mlx --check). Newer
+# versions are listed again at the end of the run, so they are never missed;
+# test them with --update before a release. --update moves the pins (the same
+# tool without --check, which says what moved and what a range still holds
+# back); Package.resolved is committed, so a move shows up as a diff to review.
+# --no-update skips the check, for a build that has to match a recorded
+# measurement or a machine with no network. An update or a check that fails
+# leaves the pins as they were and the build goes on.
 #
 # Separate from build.sh because the helper is separate from the product.
 # `speech` runs with no MLX at all: with no helper beside it, the `mlx` rows
@@ -60,14 +64,17 @@ CDPATH= cd -P -- "$(/usr/bin/dirname -- "$0")" || fail "cannot change to the dir
 # someone's back, and a script that hangs on a prompt nobody can see is worse
 # than one that says why it stopped.
 download_metal="ask"
-update="yes"
+# check (the default): build the pins and list newer versions; yes: --update;
+# no: --no-update.
+update="check"
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --download-metal-toolchain) download_metal="yes" ;;
+        --update) update="yes" ;;
         --no-update) update="no" ;;
         -h|--help)
-            echo "Usage: $0 [-h|--help] [--download-metal-toolchain] [--no-update]"
+            echo "Usage: $0 [-h|--help] [--download-metal-toolchain] [--update | --no-update]"
             echo
             echo "Builds build/speech-mlx and the resource bundles that have to sit"
             echo "beside it. With --download-metal-toolchain, a missing Metal"
@@ -75,14 +82,15 @@ while [ $# -gt 0 ]; do
             echo "to prompt on (stdin or stderr redirected), where the question would"
             echo "otherwise go unanswered."
             echo
-            echo "The Swift packages are updated to the newest versions project.yml"
-            echo "allows before building. With --no-update, the build uses exactly"
-            echo "what the committed Package.resolved pins."
+            echo "The build uses the committed Package.resolved and lists newer"
+            echo "versions project.yml allows, at the end of the run. With --update,"
+            echo "the packages are moved to them first; with --no-update, nothing is"
+            echo "checked."
             exit 0
             ;;
         *)
             echo "error: unknown argument: '$1'" >&2
-            echo "Usage: $0 [-h|--help] [--download-metal-toolchain] [--no-update]" >&2
+            echo "Usage: $0 [-h|--help] [--download-metal-toolchain] [--update | --no-update]" >&2
             exit 2
             ;;
     esac
@@ -361,7 +369,28 @@ version_swift="Helpers/speech-mlx/Sources/speech-mlx/Version.swift"
 # script), so a build where nothing moved keeps its checkouts and stays
 # incremental.
 update_result="skipped"
-if [ "$update" = "yes" ]; then
+newer_packages=""
+if [ "$update" = "check" ]; then
+    # The NEWER lines come on stdout, kept for the end of the run; the rest of the
+    # check's output goes to stderr as it happens. The check resolves in its own
+    # folder, so the build's checkouts are untouched.
+    check_out="$(/usr/bin/mktemp "${TMPDIR:-/tmp}/speech-mlx-check.XXXXXX")"
+    if [ -z "$check_out" ] || [ ! -f "$check_out" ]; then
+        update_result="failed"
+    else
+        ./tools/update-packages.sh speech-mlx --check > "$check_out"
+        update_status=$?
+        /bin/cat "$check_out"
+        newer_packages="$(/usr/bin/sed -n 's/^.*NEWER: /    /p' "$check_out")"
+        /bin/rm -f "$check_out"
+        case "$update_status" in
+            0) update_result="current" ;;
+            5) update_result="newer" ;;
+            1) update_result="failed" ;;
+            *) fail "the package check stopped (exit $update_status); see above." ;;
+        esac
+    fi
+elif [ "$update" = "yes" ]; then
     # What moved is compared, not the file's bytes: SwiftPM rewrites
     # Package.resolved's originHash whenever the manifest's dependency lines
     # change, with every pin where it was. The literal file is compared too, in
@@ -435,7 +464,7 @@ if [ "$xcodebuild_status" -ne 0 ]; then
     if [ "$update_result" = "changed" ]; then
         echo "note: this build follows a package update that moved the pins. To build the" >&2
         echo "      previous ones: git checkout -- '$resolved' '$version_swift'" >&2
-        echo "      and then ./build-speech-mlx.sh --no-update" >&2
+        echo "      and then ./build-speech-mlx.sh" >&2
     fi
     fail "xcodebuild failed (exit $xcodebuild_status)"
 fi
@@ -554,11 +583,33 @@ case "$update_result" in
         echo "      and commit $resolved" >&2
         echo "      and $version_swift." >&2
         ;;
+    newer)
+        echo "NEWER PACKAGE VERSIONS ARE OUT; this build used the committed ones:" >&2
+        printf '%s\n' "$newer_packages" >&2
+        echo "      Test them before a release: ./build-speech-mlx.sh --update, then review" >&2
+        echo "      and commit $resolved" >&2
+        echo "      and $version_swift." >&2
+        ;;
     failed)
-        echo "WARNING: the package update failed (see above the build log), so this is a" >&2
-        echo "         build of the pins in Package.resolved as they were. --no-update" >&2
-        echo "         skips the attempt." >&2
+        if [ "$update" = "check" ]; then
+            echo "WARNING: the check for newer package versions failed (see above the build" >&2
+            echo "         log); this is a build of the pins in Package.resolved." >&2
+        else
+            echo "WARNING: the package update failed (see above the build log), so this is a" >&2
+            echo "         build of the pins in Package.resolved as they were. --no-update" >&2
+            echo "         skips the attempt." >&2
+        fi
         ;;
 esac
+
+# The same list for an applet's update script, which keeps printing after this
+# one ends: build/newer-packages-mlx.txt holds what this build was made
+# without. It is removed when nothing newer was found or nothing was checked,
+# so a stale list never outlives the build it describes.
+if [ -n "$newer_packages" ]; then
+    printf '%s\n' "$newer_packages" > build/newer-packages-mlx.txt
+else
+    /bin/rm -f build/newer-packages-mlx.txt
+fi
 
 echo "Done."

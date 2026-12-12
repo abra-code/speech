@@ -21,8 +21,9 @@ not here yet.
 
     ./build.sh              # produces build/speech (arm64, ad-hoc signed), with
                             # CTranscribe.framework and speech-catalog/ beside it,
-                            # after updating the Swift packages (see below)
-    ./build.sh --no-update  # the same, building exactly what Package.resolved pins
+                            # from the committed versions, listing newer ones (see below)
+    ./build.sh --update     # the same, after moving the dependencies to their newest releases
+    ./build.sh --no-update  # the same as the default, without checking for newer versions
     ./test.sh               # builds what is pinned (--no-update), runs the unit
                             # tests and the CLI smoke tests
     ./build-speech-mlx.sh   # optional: produces build/speech-mlx, for the mlx.* rows
@@ -42,16 +43,18 @@ CoreML pipelines; and transcribe.cpp, built from source as the `CTranscribe`
 binary target from the release pinned in `patches/transcribe.cpp/PIN`. Both need
 the network on the first build.
 
-`build.sh` and `build-speech-mlx.sh` update the Swift package dependencies
-before every build: each moves to the newest release its manifest's range allows
-(`tools/update-packages.sh`), prints what moved, and names any direct dependency
-whose newest release a range still blocks. The committed `Package.resolved`
-files record the exact versions a build used, so an update shows up as a diff
-to review and commit, and the version strings the binaries report are rewritten
-to match. Pass `--no-update` to build exactly what `Package.resolved` pins, for
-example offline or to reproduce a recorded measurement. An update that fails,
-offline for instance, leaves the pins as they were and the build goes on with
-them, with a warning at the end.
+`build.sh` and `build-speech-mlx.sh` build the Swift package versions the
+committed `Package.resolved` files pin, so what is built is what was tested.
+Before every build each checks for newer releases its manifest's range allows
+(`tools/update-packages.sh --check`), puts the pins back, and lists what would
+move again at the very end of the run, so a newer release is never missed. Pass
+`--update` to move to them (`tools/update-packages.sh` without `--check`): it
+prints what moved, names any direct dependency whose newest release a range
+still blocks, and rewrites the version strings the binaries report; the change
+shows up as a diff to test, review and commit before a release. Pass
+`--no-update` to skip the check, for example offline or to reproduce a recorded
+measurement. A check or an update that fails, offline for instance, leaves the
+pins as they were and the build goes on with them, with a warning at the end.
 
 transcribe.cpp is built rather than downloaded because a fix `speech` depends
 on, for the Parakeet streaming commit freeze, is in no published release.
@@ -59,13 +62,13 @@ on, for the Parakeet streaming commit freeze, is in no published release.
 in `patches/transcribe.cpp/` and builds `vendor/TranscribeCpp.xcframework`; that
 needs cmake and Xcode (ninja is used if it is there), takes a few minutes on a
 cold tree, and is a no-op afterwards until the pin or a patch changes. By default
-`build.sh` moves transcribe.cpp to its newest release too, and the pin with it
-once the framework builds. A patch that stops applying - or that the release
-already carries - fails the build instead of dropping the fix silently, as does
-a vendored Swift wrapper that does not match the release; the pin then stays
-where it was, and `--no-update` builds it. With `--no-update`, a newer published
-release is reported in a banner when that script finishes and again at the very
-end of the build, after the Swift log. `swift
+`build.sh` builds the pinned release, and a newer published release is reported
+in a banner when that script finishes and again at the very end of the build,
+after the Swift log. `--update` moves transcribe.cpp to its newest release, and
+the pin with it once the framework builds. A patch that stops applying - or that
+the release already carries - fails the build instead of dropping the fix
+silently, as does a vendored Swift wrapper that does not match the release; the
+pin then stays where it was, and a build without `--update` builds it. `swift
 build` on its own does not work until that script has run once, since `vendor/`
 is not committed.
 Beyond them `build/speech` needs no Python, no ffmpeg and no package manager:
