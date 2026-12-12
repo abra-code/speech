@@ -358,10 +358,17 @@ enum FluidModelFiles {
     /// which is why this family needs none of the cache repair Canary does -
     /// but `prepare` never downloads, so the check still has to be able to tell
     /// a half-written bundle from a finished one on its own.
-    static func unified(precision: UnifiedEncoderPrecision) -> ModelCompletenessCheck {
+    ///
+    /// The names come from `UnifiedModelFamily`, the type their loader and
+    /// their downloader both read, so the multilingual checkpoint's
+    /// `nemotron_unified_*` bundles are checked by the same code. The language
+    /// prompt is not part of any file name.
+    static func unified(
+        precision: UnifiedEncoderPrecision, checkpoint: UnifiedCheckpoint = .parakeetEnglish
+    ) -> ModelCompletenessCheck {
         { rowDirectory in
-            let directory = FluidPaths.unifiedRepo(in: rowDirectory)
-            let names = ModelNames.ParakeetUnified.self
+            let directory = FluidPaths.unifiedRepo(in: rowDirectory, checkpoint: checkpoint)
+            let names = checkpoint.family()
             let required = [
                 names.offlineEncoderFile(precision: precision),
                 names.decoderFile,
@@ -522,9 +529,15 @@ enum FluidPaths {
     /// rewrite: the argument is treated as a models root and the repo folder is
     /// appended, so handing it the row directory keeps everything inside the
     /// row and the loader's directory is one component below it.
-    static func unifiedRepo(in rowDirectory: URL) -> URL {
+    ///
+    /// The multilingual checkpoint's folder name is two components,
+    /// `nemotron-labs-unified-asr/coreml`, because its bundles sit in the
+    /// repository's `coreml/` folder; still inside the row either way.
+    static func unifiedRepo(
+        in rowDirectory: URL, checkpoint: UnifiedCheckpoint = .parakeetEnglish
+    ) -> URL {
         rowDirectory.appendingPathComponent(
-            Repo.parakeetUnified.folderName, isDirectory: true)
+            checkpoint.repo.folderName, isDirectory: true)
     }
 
     /// Where `VadManager(modelDirectory:)` looks, which is one component below

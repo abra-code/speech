@@ -15,7 +15,7 @@ public enum FluidEngineFactory {
     /// `speech engines` never advertises one it would then reject.
     public static let implementedModels = [
         "parakeet-v3", "nemotron-multilingual", "canary-1b-v2", "parakeet-unified",
-        "parakeet-ctc-110m", "silero-vad",
+        "nemotron-unified", "parakeet-ctc-110m", "silero-vad",
     ]
 
     /// Every `(model, variant)` this build can construct, in the order this factory builds them.
@@ -50,6 +50,11 @@ public enum FluidEngineFactory {
         for tier in UnifiedStreamTier.all {
             rows.append((model: "parakeet-unified", variant: tier.variant))
         }
+        // The multilingual Unified checkpoint, offline only so far: its
+        // streaming exports would be rows of their own, as they are above.
+        for variant in ["int8", "fp16"] {
+            rows.append((model: "nemotron-unified", variant: variant))
+        }
         // Neither of these transcribes, and both are rows a user downloads and
         // deletes, so both belong in the listing: the spotter behind custom
         // vocabulary, and the detector behind '--segment vad'.
@@ -76,14 +81,16 @@ public enum FluidEngineFactory {
         case "canary-1b-v2":
             return CanaryEngine(spec: spec, flavor: try CanaryFlavor.parse(
                 model: spec.model, variant: spec.variant))
-        case "parakeet-unified":
+        case "parakeet-unified", "nemotron-unified":
             // One grammar in `UnifiedFlavor.parse`, two engines: the offline
             // encoder and the streaming one are different bundles with
             // different capabilities, and putting both managers inside one
             // actor would give every field a "which half am I" qualifier.
+            // Never nil: this case names the only two models it accepts.
+            let checkpoint = UnifiedCheckpoint(model: spec.model) ?? .parakeetEnglish
             switch try UnifiedFlavor.parse(model: spec.model, variant: spec.variant) {
             case .offline(let precision):
-                return UnifiedEngine(spec: spec, precision: precision)
+                return UnifiedEngine(spec: spec, checkpoint: checkpoint, precision: precision)
             case .streaming(let tier):
                 return UnifiedStreamingEngine(spec: spec, tier: tier)
             }
@@ -114,6 +121,10 @@ public enum FluidEngineFactory {
         switch model {
         case "parakeet-v3": return Repo.parakeetV3.rawValue
         case "parakeet-unified": return Repo.parakeetUnified.rawValue
+        // `remotePath`, not the raw value: this repo's raw value carries the
+        // `coreml/` folder its bundles sit in, which is not part of the
+        // repository's name. For every other case here the two are the same.
+        case "nemotron-unified": return Repo.nemotronUnified.remotePath
         case "canary-1b-v2": return Repo.canary1bV2.rawValue
         case "nemotron-multilingual": return Repo.nemotronMultilingual.rawValue
         case "parakeet-ctc-110m": return Repo.parakeetCtc110m.rawValue

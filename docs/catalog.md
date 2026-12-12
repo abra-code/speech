@@ -130,7 +130,7 @@ The parser normalizes CRLF and CR before splitting. Swift makes `\r\n` a single 
 | column | meaning |
 | --- | --- |
 | `id` | `<engine>.<model>[@<variant>]`, the catalog id used everywhere else in the tool |
-| `family` | the built-in catalog uses `apple`, `canary`, `nemotron`, `parakeet`, `parakeet-unified`, `qwen3-asr`, `silero`, `whisper`; a user-added model may bring any lowercase name |
+| `family` | the built-in catalog uses `apple`, `canary`, `nemotron`, `nemotron-unified`, `parakeet`, `parakeet-unified`, `qwen3-asr`, `silero`, `whisper`; a user-added model may bring any lowercase name |
 | `engine` | `apple`, `fluid`, `ggml` or `mlx`; redundant with the id's prefix, written so a script can grep one column, and checked against the id on parse |
 | `role` | `transcriber` or `helper` |
 | `source` | Hugging Face repository the weights come from, `-` for the Apple rows |

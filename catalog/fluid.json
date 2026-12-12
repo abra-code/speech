@@ -42,6 +42,18 @@
     },
     {
       "engine": "fluid",
+      "model": "nemotron-unified",
+      "family": "nemotron-unified",
+      "note": "The Parakeet Unified architecture trained on 25 European languages (NVIDIA's nemotron-labs-unified-asr-0.6b). The language hint picks a prompt the encoder is fed when the model loads; with no hint the model identifies the language itself. Offline rows only: the repository's streaming exports are not rows yet.",
+      "source": "FluidInference/nemotron-labs-unified-asr-0.6b-coreml",
+      "params_m": 600,
+      "variants": [
+        { "variant": "int8", "precision": "int8", "size_bytes": 626478903, "label": "Nemotron Unified (int8)" },
+        { "variant": "fp16", "precision": "fp16", "size_bytes": 1222481021, "label": "Nemotron Unified (fp16)" }
+      ]
+    },
+    {
+      "engine": "fluid",
       "model": "silero-vad",
       "family": "silero",
       "role": "helper",

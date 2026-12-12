@@ -122,7 +122,7 @@ and the engine's own `supportedLocale(equivalentTo:)` gives the authoritative
 answer with a better message. `speech info` prints the live lists, which is how
 a drift gets noticed.
 
-## `fluid.*` - FluidAudio 0.15.6, CoreML on the Neural Engine
+## `fluid.*` - FluidAudio 0.18.6, CoreML on the Neural Engine
 
 NVIDIA's Parakeet, Canary and Nemotron models as compiled CoreML packages,
 downloaded from FluidInference on Hugging Face into the tool's own model store.
@@ -133,12 +133,12 @@ Neural Engine rather than in process footprint, so peak RSS cannot see it and
 They are also the only rows that accept a custom vocabulary, which they
 implement by spotting terms with a separate small CTC model.
 
-Thirteen rows: two Parakeet v3 precisions, three Nemotron streaming chunk tiers,
+Fifteen rows: two Parakeet v3 precisions, three Nemotron streaming chunk tiers,
 two Parakeet Unified precisions, four Parakeet Unified streaming latency tiers,
-and two helpers that transcribe nothing - the CTC spotter behind custom
-vocabulary, and the Silero detector below.
+two Nemotron Unified precisions, and two helpers that transcribe nothing - the
+CTC spotter behind custom vocabulary, and the Silero detector below.
 
-A fourteenth, `fluid.canary-1b-v2@int4`, is built but unlisted. Its entry in
+A sixteenth, `fluid.canary-1b-v2@int4`, is built but unlisted. Its entry in
 `catalog/fluid.json` is `"hidden": true`, which leaves it out of both sides of
 the join below, so neither check reports it; `make` still builds it, so the id
 still works when typed in full.
@@ -198,6 +198,26 @@ Batch on a `@stream-` row means the streaming encoder run over a whole file.
 That is deliberate: `speech eval --live` scores a row against that same row's
 batch WER, and a batch number taken from the offline encoder would be comparing
 two different models.
+
+### Nemotron Unified is the same engine with a language prompt
+
+`fluid.nemotron-unified@int8` and `@fp16` run NVIDIA's
+`nemotron-labs-unified-asr-0.6b`: the Parakeet Unified architecture trained on
+25 European languages, loaded by the same FluidAudio managers and by the same
+engine here. Two things differ from the English rows.
+
+- **The language is chosen when the model loads.** The encoder takes a language
+  prompt as an input, and FluidAudio fixes it when the model is loaded, so a
+  different language means loading the model again. That second load is a few
+  seconds from the CoreML cache, not the first compile. With no language, the
+  model is given its `auto` prompt and identifies the language itself, but it
+  does not report which one it heard.
+- **No custom vocabulary.** The spotter row is an English model, and nobody has
+  measured what its rescoring does to text in the other 24 languages.
+
+Only the offline encoder is a row so far. The repository also publishes
+streaming encoders in three tiers (0.56, 1.12 and 2.08 s), which would be rows
+of their own, as they are for Parakeet Unified.
 
 ## `ggml.*` - transcribe.cpp, ggml on Metal
 
