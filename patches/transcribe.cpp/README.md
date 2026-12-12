@@ -6,10 +6,11 @@ in this directory, and builds `vendor/TranscribeCpp.xcframework`, which
 `Package.swift` points at. The patches live here, in this repository, so the
 same clone plus the same patches produce the same library on any machine.
 
-Pinned tag and commit: `PIN` in this directory. `./build.sh` moves it to the
-newest release by default (`tools/vendor-transcribe.sh --update`), but only once
-the framework builds from that release with every patch here applied; until
-then it stays where it was, and `./build.sh --no-update` builds it.
+Pinned tag and commit: `PIN` in this directory. `./build.sh` builds the pin and
+names a newer release when one is out; `./build.sh --update` moves the pin to
+the newest release (`tools/vendor-transcribe.sh --update`), but only once the
+framework builds from that release with every patch here applied; until then it
+stays where it was, and a plain `./build.sh` builds it.
 
 ## Layout
 
@@ -130,6 +131,6 @@ release, and that build stops, leaving `PIN` where it was, until:
 
 Once it builds, the script writes the new release into `PIN`; review and commit
 that with the patch changes, and re-run the measurements in `docs/` that name a
-transcribe.cpp version. `./build.sh --no-update` (or the script run without
-`--update`) builds the pin instead and prints a banner naming the newer release,
+transcribe.cpp version. `./build.sh` without `--update` (or the script run
+without it) builds the pin instead and prints a banner naming the newer release,
 when the script finishes and again at the end of `./build.sh`.

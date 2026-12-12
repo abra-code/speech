@@ -2,18 +2,24 @@
 # update-packages.sh - move one of speech's two SwiftPM dependency graphs to the
 # newest versions its manifest allows, and say what moved.
 #
-# Usage: tools/update-packages.sh root|speech-mlx
+# Usage: tools/update-packages.sh root|speech-mlx [--check]
 #
 #   root        Package.swift and the Package.resolved beside it (build.sh)
 #   speech-mlx  Helpers/speech-mlx/project.yml and the Package.resolved inside
 #               the project generated from it (build-speech-mlx.sh, which
 #               regenerates that project before calling this)
 #
-# build.sh and build-speech-mlx.sh run this before every build unless they are
-# given --no-update. The manifests declare ranges (`from:`), and the committed
-# Package.resolved records the exact versions a build used, so an update lands
-# as a diff of that file to review and commit rather than as a silent change
-# under a recorded measurement. --no-update builds exactly what the file pins.
+# --check resolves the same way, prints one "NEWER: <package> <old> -> <new>"
+# line on stdout per pin that would move, then puts the previous Package.resolved
+# back and exits 5 (0 when nothing would move). The version literals are left
+# alone. build.sh and build-speech-mlx.sh run it before every build, so a build
+# uses the committed pins while a newer release still cannot go unnoticed; their
+# --update runs this without --check, and --no-update skips it. The manifests
+# declare ranges (`from:`), and the committed Package.resolved records the exact
+# versions a build used, so an update lands as a diff of that file to review,
+# test and commit rather than as a silent change under a recorded measurement.
+# For root, --check resolves in a scratch folder of its own, so the build's
+# checkouts stay at the pinned versions and the next build stays incremental.
 #
 # What it does, in order:
 #
@@ -51,25 +57,31 @@
 #      graph blocks the release (mlx-swift-lm holds mlx-swift to its own minor
 #      version, for instance), which no resolver output says.
 #
-# Exit status: 0 updated, or already current; 1 failed, previous pins restored;
-# 2 usage error; 3 failed AND the previous pins could not be restored (the
-# message says how to get them back); 4 the pins moved but a version literal
-# could not be rewritten to match; 128+N interrupted by signal N.
+# Exit status: 0 updated, or already current (with --check: nothing newer);
+# 1 failed, previous pins restored; 2 usage error; 3 failed AND the previous pins
+# could not be restored (the message says how to get them back); 4 the pins moved
+# but a version literal could not be rewritten to match; 5 with --check, newer
+# versions are out (the pins are back as they were); 128+N interrupted by
+# signal N.
 
 SCRIPT_DIR="$(CDPATH= cd -P -- "$(/usr/bin/dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH= cd -P -- "$SCRIPT_DIR/.." && pwd)"
 PIN_AWK="$SCRIPT_DIR/package_pin_versions.awk"
 
 usage() {
-    echo "Usage: $0 root|speech-mlx"
+    echo "Usage: $0 root|speech-mlx [--check]"
     echo "  Update the root package graph (build.sh) or the speech-mlx helper's"
     echo "  (build-speech-mlx.sh) to the newest versions its manifest allows."
+    echo "  --check  list what would move (NEWER: lines), then put the pins back"
+    echo "           (exit 5 when newer versions are out, 0 when not)"
 }
 
 GRAPH=""
+CHECK_ONLY="no"
 while [ $# -gt 0 ]; do
     case "$1" in
         root|speech-mlx) GRAPH="$1" ;;
+        --check) CHECK_ONLY="yes" ;;
         -h|--help) usage; exit 0 ;;
         *)
             echo "update-packages.sh: unknown argument '$1'" >&2
@@ -336,7 +348,14 @@ say "updating to the newest versions ${MANIFEST#$REPO_ROOT/} allows..."
 PINS_MOVED="yes"
 case "$GRAPH" in
     root)
-        /usr/bin/swift package --package-path "$REPO_ROOT" --scratch-path "$REPO_ROOT/build" update > "$LOG" 2>&1
+        # A check resolves in a scratch folder of its own, so the build's checkouts and
+        # downloaded artifacts stay at the pinned versions; SwiftPM's shared caches
+        # keep that from being a fresh download.
+        root_scratch="$REPO_ROOT/build"
+        if [ "$CHECK_ONLY" = "yes" ]; then
+            root_scratch="$WORK_DIR/scratch"
+        fi
+        /usr/bin/swift package --package-path "$REPO_ROOT" --scratch-path "$root_scratch" update > "$LOG" 2>&1
         resolve_status=$?
         resolve_command="swift package update"
         ;;
@@ -379,6 +398,30 @@ fi
 NEW_PINS="$(pin_versions "$RESOLVED")"
 if [ -z "$NEW_PINS" ]; then
     fail_restoring "$resolve_command produced a Package.resolved with no pins in it"
+fi
+
+# --check ends here: report against the pins just resolved, then put the
+# previous ones back. The literals are not touched.
+if [ "$CHECK_ONLY" = "yes" ]; then
+    report_held_back
+    restore_pins
+    restored=$?
+    if [ "$restored" -ne 0 ]; then
+        set_recovery_hint
+        say "could NOT put back $RESOLVED_SHOWN after the check; $RECOVERY_HINT"
+        cleanup
+        exit 3
+    fi
+    PINS_MOVED="no"
+    if [ "$NEW_PINS" = "$OLD_PINS" ]; then
+        say "the committed versions are the newest allowed"
+        cleanup
+        exit 0
+    fi
+    say "NEWER VERSIONS ARE OUT; the pins are unchanged:"
+    report_changes "$OLD_PINS" "$NEW_PINS" | /usr/bin/sed 's/^    \([^:]*\): /    NEWER: \1 /'
+    cleanup
+    exit 5
 fi
 
 # Every literal is checked before any is written, so a missing one leaves the
