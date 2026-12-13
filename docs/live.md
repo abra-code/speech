@@ -473,6 +473,18 @@ still the row's real character: it buys languages, not responsiveness. The
 second behind the speaker; this one shows nothing for thirteen seconds and then
 a paragraph.
 
+**Measured again on the 20-passage LibriSpeech cell on 2026-12-12: int8 4.59%,
+int4 4.25%**, against 5.28% and 4.81% on FluidAudio 0.17.7. The finals now run
+11.7 s behind the audio (median of each passage's worst), where the old row
+reported 0.8 s. That is mostly a different yardstick, not a slower row. The old
+row dated each window's final by the window's last word, so the lag saw only
+the end of a window. Finals are now cut at sentence ends and dated by the
+sentence's last word, which shows the window wait that was always there. One
+part is a real cost: a sentence that ends on the word held back for the next
+window waits one more window, 17.6 s in the worst passage. The phrases this row
+drops inside a few passages, and the last nine words of one, are the same on
+0.17.7 and come from the library's sliding window.
+
 A failed window ends the token stream for the rest of the session, on purpose:
 the library will not resume a revision lineage across a lost window. The
 session then stops - the next buffer fed to it throws - and publishes what was
