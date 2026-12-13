@@ -16,7 +16,7 @@ Full FLEURS test sets, 2026-10-21 to 2026-10-24, speech 0.2 (transcribe.cpp 0.4.
 | `mlx.whisper-large-v3-turbo` | 4.95 | 5.84 | **4.61** | 9.0-13.0x | 3.59-3.60 GB |
 | `ggml.whisper-large-v3-turbo@q4_k_m` | 5.21 | 6.04 | 5.29 | 12.2-16.1x | 0.70-0.71 GB |
 
-Of the six languages measured it takes first place in Polish, at 5.81, and is a point or so behind the best in English and German. The MLX build matches the ggml build in English and Polish and is half a point better in German. It is about a quarter slower and uses three times the memory, and for German `ggml.qwen3-asr-1.7b@q8_0` does better still, at 4.05. The 4-bit ggml build saves a third of the memory for a quarter of a point.
+Of the six languages measured it was first in Polish, at 5.81, until `ggml.cohere-transcribe-2.0@q8_0` measured 2.80 there, and it is a point or so behind Qwen3-ASR in English and German. The MLX build matches the ggml build in English and Polish and is half a point better in German. It is about a quarter slower and uses three times the memory, and for German `ggml.qwen3-asr-1.7b@q8_0` does better still, at 4.05. The 4-bit ggml build saves a third of the memory for a quarter of a point.
 
 Polish at 5.81 means 56 percent fewer errors than Apple's 13.16.
 

@@ -1,6 +1,6 @@
 # Canary 1B v2
 
-NVIDIA's Canary, covering 25 European languages. The best all-round accuracy measured here, at a speed and memory cost most Macs will not notice.
+NVIDIA's Canary, covering 25 European languages. Strong accuracy in every language measured, at a speed and memory cost most Macs will not notice.
 
 | | |
 | --- | --- |

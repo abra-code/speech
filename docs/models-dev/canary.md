@@ -4,7 +4,7 @@
 > FLEURS test sets. Use these numbers as a guide: results on your Mac and with
 > your own recordings can differ.
 
-NVIDIA's Canary-1B-v2, covering 25 European languages. The best all-round model in these measurements: at least 15 percent fewer errors than Apple's engine in all three languages tested, about 50 times faster than real time, in about 1.3 GB of memory.
+NVIDIA's Canary-1B-v2, covering 25 European languages. A strong all-round model: at least 15 percent fewer errors than Apple's engine in all three languages tested, about 50 times faster than real time, in about 1.3 GB of memory. Measured since, `ggml.cohere-transcribe-2.0@q8_0` is more accurate in Polish and German at about the same speed (docs/models-dev/cohere.md).
 
 ## Measurements
 

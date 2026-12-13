@@ -4,7 +4,7 @@
 > FLEURS test sets. Use these numbers as a guide: results on your Mac and with
 > your own recordings can differ.
 
-Alibaba's Qwen3-ASR, a speech encoder paired with a language-model decoder, in 0.6B and 1.7B sizes. The 1.7B model gives the most accurate English and German measured, but its Polish is weak.
+Alibaba's Qwen3-ASR, a speech encoder paired with a language-model decoder, in 0.6B and 1.7B sizes. The 1.7B model gives the most accurate English measured, but its Polish is weak. Its German was the best measured until `ggml.cohere-transcribe-2.0@q8_0`, at 2.67 against 4.05 (docs/models-dev/cohere.md).
 
 ## Measurements
 
@@ -23,7 +23,7 @@ The MLX builds use the same weights and are now close to the GGUF builds or ahea
 
 ## A language on its list is not a language it is good at
 
-Its 30 languages are not equally served, and the six measured here spread further apart than for any other model. German is its best: 4.05, the lowest German measured and 37.8 percent fewer errors than Apple. Polish is its worst: 12 to 31 percent, where even the best build's 12.19 fails to beat Apple's 13.16 by the 15 percent this project asks for. Check the language you care about in the table above rather than trusting the list.
+Its 30 languages are not equally served, and the six measured here spread further apart than for any other model. German is its best: 4.05, 37.8 percent fewer errors than Apple. Polish is its worst: 12 to 31 percent, where even the best build's 12.19 fails to beat Apple's 13.16 by the 15 percent this project asks for. Check the language you care about in the table above rather than trusting the list.
 
 ## Cost
 
