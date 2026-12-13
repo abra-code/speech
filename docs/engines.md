@@ -279,6 +279,13 @@ and Parakeet v3 reports 25 languages where the CoreML build advertises 28. And i
 cuts every recording into pieces at local energy minima, stitching the
 transcripts back with offset timestamps.
 
+GigaAM returns timed tokens but no words and no segments, so `speech` builds
+its words from the tokens, by the rules transcribe.cpp's own text uses: a
+token that starts with the SentencePiece word marker starts a word, and byte
+tokens are joined back into their character. Without that, a GigaAM transcript
+had no word timings and a 66-second Polish passage became three subtitle cues,
+one per 30-second piece, instead of fifteen.
+
 ### A run's declared ceiling is not a length it survives
 
 Until 2026-09-17 a recording was cut only where the GGUF declared a ceiling,

@@ -396,7 +396,8 @@ actor GGMLEngine: TranscriptionEngine {
             offset: range.startSeconds,
             fallbackEnd: range.endSeconds,
             firstID: segments.count,
-            language: language))
+            language: language,
+            wordsFromTokens: runOptions.timestamps == .word))
     }
 
     func makeLiveSession(options: TranscribeOptions) async throws -> any LiveSession {
@@ -544,9 +545,13 @@ actor GGMLEngine: TranscriptionEngine {
     /// a C struct, and a family that reports a range past the end of the array
     /// would otherwise crash the process rather than produce a slightly wrong
     /// transcript.
+    ///
+    /// `wordsFromTokens` is true when the run asked for word timings: then a
+    /// family that returned timed tokens but neither words nor segments gets
+    /// words rebuilt from its tokens (`words(fromTokens:offset:)`).
     static func segments(
         from transcript: Transcript, offset: Double, fallbackEnd: Double,
-        firstID: Int, language: String?
+        firstID: Int, language: String?, wordsFromTokens: Bool = false
     ) -> [SpeechCore.Segment] {
         let text = transcript.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let allWords = transcript.words.map {
@@ -559,13 +564,19 @@ actor GGMLEngine: TranscriptionEngine {
         guard !transcript.segments.isEmpty else {
             guard !text.isEmpty else { return [] }
             // No segmentation from the model: one segment for the piece, with
-            // whatever words there were. Qwen3-ASR and Moonshine land here.
+            // whatever words there were. Qwen3-ASR and Moonshine land here, and
+            // so does GigaAM, whose words come from its tokens. Only here: a
+            // family's segments index into its own word list, which rebuilt
+            // words would not match.
+            let pieceWords = allWords.isEmpty && wordsFromTokens
+                ? Self.words(fromTokens: transcript.tokens, offset: offset)
+                : allWords
             return [SpeechCore.Segment(
                 id: firstID,
-                start: allWords.first?.start ?? offset,
-                end: allWords.last?.end ?? fallbackEnd,
+                start: pieceWords.first?.start ?? offset,
+                end: pieceWords.last?.end ?? fallbackEnd,
                 text: text,
-                words: allWords.isEmpty ? nil : allWords,
+                words: pieceWords.isEmpty ? nil : pieceWords,
                 language: language)]
         }
 
@@ -615,6 +626,75 @@ actor GGMLEngine: TranscriptionEngine {
                 language: language))
         }
         return out
+    }
+
+    /// Words rebuilt from timed tokens, for a family that returns no words.
+    ///
+    /// GigaAM (transcribe.cpp 0.6.0) declares token timestamps and fills the
+    /// token list, but leaves the word and segment lists empty. Without this a
+    /// GigaAM transcript had no word timings, and a subtitle file got one cue
+    /// per 30-second piece. Its tokens are SentencePiece pieces, read by the
+    /// rules of the library's own detokenizer: a leading U+2581 starts a word,
+    /// and a byte token such as `<0xE1>` is one UTF-8 byte of a character the
+    /// vocabulary lacks, put back together with its neighbors. `<unk>` carries
+    /// nothing a reader can use and is skipped. A vocabulary that never uses
+    /// the word marker gets no words, rather than one word the length of the
+    /// piece.
+    static func words(fromTokens tokens: [Token], offset: Double) -> [SpeechCore.Word] {
+        // Compared by Unicode scalar, as the library compares bytes: `hasPrefix`
+        // and `replacingOccurrences` match whole characters, so they miss a
+        // marker that a combining mark follows ("\u{2581}\u{0301}").
+        let marker: Unicode.Scalar = "\u{2581}"
+        func startsWord(_ token: Token) -> Bool { token.text.unicodeScalars.first == marker }
+        guard tokens.contains(where: startsWord) else { return [] }
+
+        var words: [SpeechCore.Word] = []
+        var bytes: [UInt8] = []
+        var startMs: Int64 = 0
+        var endMs: Int64 = 0
+        func flush() {
+            let text = String(decoding: bytes, as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty {
+                words.append(SpeechCore.Word(
+                    text: text,
+                    start: offset + Double(startMs) / 1000,
+                    end: offset + Double(max(endMs, startMs)) / 1000))
+            }
+            bytes = []
+        }
+        for token in tokens {
+            if startsWord(token) { flush() }
+            // A byte token is the whole piece, as the library reads it: one
+            // with the marker in front is literal text.
+            let byte = byteFallback(token.text)
+            let piece = String(String.UnicodeScalarView(token.text.unicodeScalars.filter { $0 != marker }))
+            guard byte != nil || (!piece.isEmpty && piece != "<unk>") else { continue }
+            if bytes.isEmpty { startMs = token.t0Ms }
+            if let byte {
+                bytes.append(byte)
+            } else {
+                bytes.append(contentsOf: Array(piece.utf8))
+            }
+            endMs = token.t1Ms
+        }
+        flush()
+        return words
+    }
+
+    /// The byte a SentencePiece byte-fallback token stands for: `<0xHH>`,
+    /// exactly six characters, as transcribe.cpp's detokenizer reads it.
+    static func byteFallback(_ piece: String) -> UInt8? {
+        let characters = Array(piece.utf8)
+        guard characters.count == 6,
+              characters[0] == UInt8(ascii: "<"), characters[1] == UInt8(ascii: "0"),
+              characters[2] == UInt8(ascii: "x"), characters[5] == UInt8(ascii: ">")
+        else { return nil }
+        // Two hex digits and nothing else: `UInt8(_:radix:)` alone would also
+        // take a sign, as in "<0x+F>".
+        let digits = String(decoding: characters[3...4], as: UTF8.self)
+        guard digits.allSatisfy(\.isHexDigit) else { return nil }
+        return UInt8(digits, radix: 16)
     }
 
     /// `TranscribeError` has no `LocalizedError` conformance, so

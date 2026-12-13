@@ -130,6 +130,93 @@ struct GGMLEngineTests {
         #expect(segments[0].words == nil)
     }
 
+    // MARK: - Words from tokens
+
+    /// GigaAM returns timed SentencePiece tokens and neither words nor
+    /// segments. Measured 2026-12-12 on a 66 s Polish passage: no word timings
+    /// at all, and an SRT of three cues, one per 30-second piece.
+    @Test("a family with only tokens gets words rebuilt from them")
+    func wordsFromTokens() {
+        let transcript = Transcript(
+            text: "Ala ma kota, psa.", rawText: "", language: nil, timestampKind: .token,
+            segments: [], speakerSegments: [], words: [],
+            tokens: [
+                makeToken(t0: 0, text: "\u{2581}A"), makeToken(t0: 40, text: "la"),
+                makeToken(t0: 200, text: "\u{2581}ma"),
+                makeToken(t0: 400, text: "\u{2581}ko"), makeToken(t0: 440, text: "ta"),
+                makeToken(t0: 480, text: ","),
+                makeToken(t0: 600, text: "\u{2581}<unk>"),
+                makeToken(t0: 700, text: "\u{2581}psa"), makeToken(t0: 760, text: "."),
+            ],
+            timings: makeTimings())
+
+        let segments = GGMLEngine.segments(
+            from: transcript, offset: 30, fallbackEnd: 60, firstID: 0, language: "pl",
+            wordsFromTokens: true)
+        #expect(segments.count == 1)
+        let words = segments[0].words ?? []
+        #expect(words.map(\.text) == ["Ala", "ma", "kota,", "psa."],
+                "punctuation stays on its word and <unk> is skipped")
+        #expect(words.first?.start == 30, "shifted by the piece's offset")
+        #expect(abs((words.first?.end ?? 0) - 30.08) < 1e-9, "a word ends with its last token")
+        #expect(abs((words[2].start) - 30.4) < 1e-9)
+        #expect(abs((words[2].end) - 30.52) < 1e-9)
+        #expect(segments[0].start == 30)
+        #expect(abs(segments[0].end - 30.8) < 1e-9, "the segment spans its words, not the piece")
+        #expect(segments[0].text == "Ala ma kota, psa.", "the text is the library's, untouched")
+    }
+
+    /// A character the vocabulary lacks arrives as one `<0xHH>` token per
+    /// UTF-8 byte; the library's detokenizer puts them back together.
+    @Test("byte tokens are put back together into their character")
+    func byteFallbackTokens() {
+        let tokens = [
+            makeToken(t0: 0, text: "\u{2581}"), makeToken(t0: 40, text: "<0xC5>"),
+            makeToken(t0: 80, text: "<0x82>"), makeToken(t0: 120, text: "za"),
+            makeToken(t0: 200, text: "\u{2581}<0x+F>"),
+            makeToken(t0: 300, text: "\u{2581}<0x41>"),
+            makeToken(t0: 400, text: "\u{2581}\u{0301}a"),
+        ]
+        let words = GGMLEngine.words(fromTokens: tokens, offset: 0)
+        #expect(words.map(\.text) == ["\u{0142}za", "<0x+F>", "<0x41>", "\u{0301}a"],
+                "C5 82 is l with a stroke; a sign is not a hex digit; a marked byte token is literal")
+        #expect(words.first?.start == 0.04, "a bare marker adds no time to the word")
+        #expect(GGMLEngine.byteFallback("<0xe1>") == 0xE1)
+        #expect(GGMLEngine.byteFallback("<0xE1") == nil)
+        #expect(GGMLEngine.byteFallback("<0xG1>") == nil)
+    }
+
+    @Test("a vocabulary without the word marker gets no words")
+    func tokensWithoutMarker() {
+        let tokens = [makeToken(t0: 0, text: "Hel"), makeToken(t0: 40, text: "lo")]
+        #expect(GGMLEngine.words(fromTokens: tokens, offset: 0).isEmpty,
+                "not one word the length of the piece")
+    }
+
+    /// Words are rebuilt only when the run asked for them, and only where a
+    /// family gave no segments: its segments index into its own word list.
+    @Test("tokens are not read when words were not asked for or segments exist")
+    func tokensReadOnlyWhenNeeded() {
+        let tokens = [makeToken(t0: 0, text: "\u{2581}hello"), makeToken(t0: 500, text: "\u{2581}there")]
+        let bare = Transcript(
+            text: "hello there", rawText: "", language: nil, timestampKind: .token,
+            segments: [], speakerSegments: [], words: [], tokens: tokens, timings: makeTimings())
+        let notAsked = GGMLEngine.segments(
+            from: bare, offset: 0, fallbackEnd: 5, firstID: 0, language: nil, wordsFromTokens: false)
+        #expect(notAsked.count == 1)
+        #expect(notAsked[0].words == nil)
+        #expect(notAsked[0].end == 5)
+
+        let segmented = Transcript(
+            text: "hello there", rawText: "", language: nil, timestampKind: .token,
+            segments: [makeSegment(t0: 0, t1: 900, firstWord: 0, nWords: 2, text: "hello there")],
+            speakerSegments: [], words: [], tokens: tokens, timings: makeTimings())
+        let fromSegments = GGMLEngine.segments(
+            from: segmented, offset: 0, fallbackEnd: 5, firstID: 0, language: nil, wordsFromTokens: true)
+        #expect(fromSegments.count == 1)
+        #expect(fromSegments[0].words == nil)
+    }
+
     @Test("an empty transcript produces no segments")
     func emptyTranscript() {
         let transcript = Transcript(
@@ -172,6 +259,18 @@ private func makeSegment(
     return text.withCString { pointer in
         raw.text = pointer
         return TranscribeCpp.Segment(raw)
+    }
+}
+
+/// A token one 40 ms encoder frame long, as GigaAM reports them.
+private func makeToken(t0: Int64, text: String) -> TranscribeCpp.Token {
+    var raw = transcribe_token()
+    transcribe_token_init(&raw)
+    raw.t0_ms = t0
+    raw.t1_ms = t0 + 40
+    return text.withCString { pointer in
+        raw.text = pointer
+        return TranscribeCpp.Token(raw)
     }
 }
 
