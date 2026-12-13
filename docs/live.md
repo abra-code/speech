@@ -694,8 +694,16 @@ and `@stream-320` dropped one whole sentence - the same one in both - and the
 16 words it was made of are most of the difference. One sentence out of six is
 not a rate, and six sentences do not rank four tiers; what this does establish
 is that the per-row figures above, where every row is a single 12 s sentence,
-say nothing about a minute of continuous speech. The 200-row run and a
-long-form corpus are what settle it.
+say nothing about a minute of continuous speech.
+
+**The continuous LibriSpeech passages settle it.** Over 20 minute-long passages
+(2026-12-12, macOS 27.2.1) the four tiers score 1.80% (`@stream-640`), 1.92%
+(`@stream-2080`), 1.96% (`@stream-1120`) and 2.08% (`@stream-320`), and none of
+them loses the end of a passage. The dropped sentence above was one event, not
+a property of two tiers. With the four within 0.3 points of each other, the
+choice between them is latency: first text in 1.19 to 2.15 s and finals 0.75 to
+2.15 s behind the speaker, fastest at `@stream-320` and slowest at
+`@stream-2080`.
 
 The max-lag column is worth reading separately, because it is not the encoder's
 latency at all. A final is published when the sentence rule finds a boundary, so
@@ -850,14 +858,6 @@ one means nothing for thirteen seconds.
   the text at it is a decode step out of place, because transcribe.cpp reports
   no word timings for a live stream. Either a timing source there or a
   character-level estimate against the commit watermark would close it.
-- **A run long enough to choose a tier.** Every live row here has been measured
-  on six utterances, which is enough to prove the plumbing and not enough to
-  rank anything. The Parakeet Unified tiers make that concrete: on six
-  single-sentence rows they look 1.6 points apart, and on one 54-second
-  utterance they are 18 points apart in a different order. Plan step 4.5's
-  200-row grid is the open item, and this row adds a second one - a corpus of
-  continuous speech, because every FLEURS row is one sentence and no measurement
-  taken on them says anything about dictation.
 - **Nemotron Unified live through ggml, and in English.** The three `fluid`
   streaming rows are measured on continuous Polish, German, Spanish and French
   (above). `ggml.nemotron-labs-unified-asr-0.6b` loads, transcribes and
