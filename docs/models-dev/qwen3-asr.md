@@ -4,7 +4,7 @@
 > FLEURS test sets. Use these numbers as a guide: results on your Mac and with
 > your own recordings can differ.
 
-Alibaba's Qwen3-ASR, a speech encoder paired with a language-model decoder, in 0.6B and 1.7B sizes. The 1.7B model gives the most accurate Mandarin measured (7.04% to 7.19% CER, character error rate, for its two 8-bit builds), but its Polish is weak. Its English and German were the best measured until `ggml.cohere-transcribe-2.0@q8_0`: in English the two are level (3.66 against 3.74), in German Cohere is well ahead (2.67 against 4.05), and in both Cohere runs three to three and a half times as fast (docs/models-dev/cohere.md). Cohere has not been measured in Chinese.
+Alibaba's Qwen3-ASR, a speech encoder paired with a language-model decoder, in 0.6B and 1.7B sizes. The 1.7B model gave the most accurate Mandarin measured (7.04% to 7.19% CER, character error rate, for its two 8-bit builds) until `ggml.cohere-transcribe-2.0@q8_0` (6.83% at 53x, three times as fast), but its Polish is weak. Its English and German were the best measured until `ggml.cohere-transcribe-2.0@q8_0`: in English the two are level (3.66 against 3.74), in German Cohere is well ahead (2.67 against 4.05), and in both Cohere runs three to three and a half times as fast (docs/models-dev/cohere.md).
 
 ## Measurements
 

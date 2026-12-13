@@ -97,6 +97,44 @@
         { "variant": "8bit", "source": "mlx-community/Qwen3-ASR-1.7B-8bit", "precision": "int8", "size_bytes": 2467856503, "label": "Qwen3-ASR 1.7B (8-bit)" },
         { "variant": "4bit", "source": "mlx-community/Qwen3-ASR-1.7B-4bit", "precision": "int4", "size_bytes": 1607630579, "label": "Qwen3-ASR 1.7B (4-bit)" }
       ]
+    },
+    {
+      "engine": "mlx",
+      "model": "cohere-transcribe-2.0",
+      "family": "cohere",
+      "note": "Cohere Transcribe 2.0, the MLX conversion of the checkpoint the ggml rows of the same name run, at 8 bits to line up with their q8_0. mlx-audio-swift 0.2.2 loads it as cohere_asr_v2, a new architecture rather than a new checkpoint of cohere_asr. The model cuts audio over 35 s itself, at the quietest 0.1 s in the 5 s before each 35 s mark, and spends its token budget per piece, so the 300 s ceiling is for memory and language detection, as for the rows above; it has not been swept. One span per 35 s piece. The alignment_tokenizer folder is left out: it serves word timings, which the helper does not ask for. Numbers come out as digits, as from the ggml rows.",
+      "type": "cohere_asr_v2",
+      "files": [
+        "chat_template.jinja", "config.json", "generation_config.json", "model.safetensors",
+        "processor_config.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json"
+      ],
+      "languages": ["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"],
+      "language_id": true,
+      "segment_timestamps": true,
+      "max_seconds": 300,
+      "params_m": 2147,
+      "variants": [
+        { "variant": "8bit", "source": "mlx-community/cohere-transcribe-2.0-8bit", "precision": "int8", "size_bytes": 2569495849, "label": "Cohere Transcribe 2.0 (8-bit)" }
+      ]
+    },
+    {
+      "engine": "mlx",
+      "model": "cohere-transcribe-2.0-nano",
+      "family": "cohere",
+      "note": "The small Cohere Transcribe 2.0, same 14 languages, same loader and the same file list as the row above.",
+      "type": "cohere_asr_v2",
+      "files": [
+        "chat_template.jinja", "config.json", "generation_config.json", "model.safetensors",
+        "processor_config.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json"
+      ],
+      "languages": ["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"],
+      "language_id": true,
+      "segment_timestamps": true,
+      "max_seconds": 300,
+      "params_m": 456,
+      "variants": [
+        { "variant": "8bit", "source": "mlx-community/cohere-transcribe-2.0-nano-8bit", "precision": "int8", "size_bytes": 566587145, "label": "Cohere Transcribe 2.0 nano (8-bit)" }
+      ]
     }
   ]
 }

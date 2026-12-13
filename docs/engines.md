@@ -376,8 +376,9 @@ where it looked and how to build what it did not find, rather than the "no engin
 'mlx' in this build" that a missing compile-time target produces, which would
 send the reader to the wrong problem. `SPEECH_MLX_BIN` overrides the location.
 
-Five rows: two Parakeet sizes, Qwen3-ASR 1.7B at two quantizations, and Whisper
-large-v3-turbo. All batch only, with segment timestamps and a language hint;
+Seven rows: two Parakeet sizes, Qwen3-ASR 1.7B at two quantizations, Whisper
+large-v3-turbo, and Cohere Transcribe 2.0 and its nano version at 8 bits. All
+batch only, with segment timestamps and a language hint;
 every row but the English-only `parakeet-tdt_ctc-110m` also identifies the
 language on its own. No row here streams, none reports word timings, and none
 accepts a custom vocabulary.
@@ -387,6 +388,15 @@ mlx-swift 0.32.3 in October 2026 and have not been repeated on 0.2.2 and 0.33.1
 (pinned 2026-12-13) yet. After the move all five rows loaded and transcribed a
 FLEURS English sentence, and three of them a Polish one, with the language
 hint taken.
+
+A sample on 2026-12-13 (macOS 27.2.1), the first 150 sentences of each test
+set, against the same sentences in the October cells: the transcripts are the
+same within noise, 142 to 150 of 150 identical in most cells, and no error
+rate moved by more than a third of a point. Speed changed for one row: Whisper
+large-v3-turbo is 2 to 2.7 times faster in every language (English 11.7x to
+30.1x) and peaks at 2.47 GB instead of 3.59 GB, which matches the library's
+change to run half-precision Whisper checkpoints in half precision. The full
+test sets are still to be run again.
 
 Memory is the third shape in this catalog. `peak_memory_bytes` for an `mlx` row
 is this process plus the helper's own peak footprint, because both are resident
@@ -405,6 +415,12 @@ times the memory; Qwen3-ASR 1.7B in Spanish and French by six hundredths at 8
 bits, and in English and Polish by 0.3 and 1.5 points at 4 bits against
 `@q4_k_m`; and Parakeet v3, about 1.6 times faster than through ggml. The rows
 are here as an instrument, not as a recommendation.
+
+The two Cohere Transcribe 2.0 rows, added with 0.2.2, follow the same pattern
+against their `@q8_0` twins. On the same 150 sentences of each of eight test
+sets they agree with ggml to about a tenth of a point in every cell and run at
+about the same speed (ggml ahead in English, Polish and German, MLX in Chinese
+and on LibriSpeech), and they peak 0.07 to 0.41 GB higher.
 
 Installing a Qwen3-ASR row is not quite finished when the download is. Loading
 one synthesizes a `tokenizer.json` from `vocab.json` and `merges.txt` when the

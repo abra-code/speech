@@ -4,7 +4,7 @@
 > FLEURS and LibriSpeech test sets. Use these numbers as a guide: results on
 > your Mac and with your own recordings can differ.
 
-Cohere Transcribe 2.0 (2.1B parameters, Apache 2.0) and its nano version (0.46B), covering 14 languages with language identification and word timestamps. The 2.0 model is the most accurate row measured in all four European languages tested, 0.7 to 3 points ahead of the best earlier row and three to four times faster than it. In FLEURS English it is level with the best earlier row at 3.5 times its speed, and on LibriSpeech only the Granite rows beat it.
+Cohere Transcribe 2.0 (2.1B parameters, Apache 2.0) and its nano version (0.46B), covering 14 languages with language identification and word timestamps. The 2.0 model is the most accurate row measured in all four European languages tested, 0.7 to 3 points ahead of the best earlier row and three to four times faster than it. In Chinese it is also the most accurate row, but only 0.2 points ahead. In FLEURS English it is level with the best earlier row at 3.5 times its speed, and on LibriSpeech only the Granite rows beat it.
 
 ## Measurements
 
@@ -21,6 +21,19 @@ The best earlier rows are `ggml.qwen3-asr-1.7b@q8_0` in English and German, `ggm
 
 The 2.0 model makes 51 to 79 percent fewer errors than Apple. The nano version makes 33 to 56 percent fewer, in under a third of the memory and at more than twice the speed. In German and Spanish nano matches or beats every row measured before these. In English it is sixth of 43 rows.
 
+FLEURS cmn_hans_cn, 2026-12-13, same build. Character error rate (CER) in percent, since Chinese is written without spaces and the WER is close to 100 for every row:
+
+| row | CER | speed | memory |
+| --- | --- | --- | --- |
+| `ggml.cohere-transcribe-2.0@q8_0` | 6.83 | 53x | 2.59 GB |
+| `ggml.cohere-transcribe-2.0-nano@q8_0` | 8.84 | 123x | 0.75 GB |
+| `mlx.qwen3-asr-1.7b@8bit` (best earlier row) | 7.04 | 17x | 3.98 GB |
+| `ggml.qwen3-asr-1.7b@q8_0` | 7.19 | 20x | 2.59 GB |
+| `ggml.qwen3-asr-0.6b@q4_k_m` | 7.49 | 50x | 0.99 GB |
+| `apple.transcriber` | 8.99 | | |
+
+The Qwen3-ASR rows were measured on macOS 27.0.1 in October 2026. The 2.0 model's lead is much smaller here than in the European languages: 3 percent fewer errors than the best Qwen3-ASR row, at three times its speed, and 24 percent fewer than Apple. Nano is level with Apple, and behind every Qwen3-ASR row as well as `ggml.whisper-large-v3-turbo@q8_0` (8.53) and `mlx.whisper-large-v3-turbo` (8.49).
+
 LibriSpeech, 2026-12-13, same build:
 
 | row | test-clean | test-other | speed |
@@ -33,7 +46,7 @@ LibriSpeech, 2026-12-13, same build:
 
 The best rows are `ggml.granite-speech-4.1-2b-nar@q8_0` on test-clean and `ggml.granite-speech-4.1-2b@q8_0` on test-other. Against Apple the gap is smaller on these audiobooks than on FLEURS: 28 to 40 percent fewer errors for the 2.0 model, 16 to 24 percent for nano. Nano is ahead of the English-only Parakeet Unified on FLEURS (4.66 against 4.90) and behind it on both LibriSpeech splits.
 
-Not measured yet: the two `@q4_k_m` builds (on a 20-row Polish check, too small to rank, 2.0 went from 4.04 to 4.55 and nano stayed at 9.34), and Chinese and the other languages on the list.
+Not measured yet: the two `@q4_k_m` builds (on a 20-row Polish check, too small to rank, 2.0 went from 4.04 to 4.55 and nano stayed at 9.34), and the other eight languages on the list (it, pt, el, nl, ja, ko, vi, ar).
 
 ## Limits
 

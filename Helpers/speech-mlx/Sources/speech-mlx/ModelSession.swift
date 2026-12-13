@@ -1,4 +1,4 @@
-// ModelSession.swift - one loaded model, and the eight ways to get one.
+// ModelSession.swift - one loaded model, and the nine ways to get one.
 //
 // Every entry point here reads a directory this process was handed and touches
 // no network. That is a contract, not a convenience: `speech` owns downloads,
@@ -23,7 +23,9 @@
 //
 // Which types are reachable this way was read from mlx-audio-swift v0.1.3
 // rather than from its documentation: seven have a public `fromDirectory`, and
-// Qwen3-ASR has `fromModelDirectory` under a different name.
+// Qwen3-ASR has `fromModelDirectory` under a different name. Cohere Transcribe 2
+// (`cohere_asr_v2`, v0.2.2) is a new architecture with its own class, not a new
+// checkpoint of `cohere_asr`, and also loads through `fromModelDirectory`.
 
 import Foundation
 import MLX
@@ -60,7 +62,7 @@ final class ModelSession {
     /// them. Not a capability table - what a checkpoint can do is reported by
     /// `loaded`, after the weights are read.
     static let implementedTypes = [
-        "cohere_asr", "fireredasr2", "nemotron_asr", "parakeet",
+        "cohere_asr", "cohere_asr_v2", "fireredasr2", "nemotron_asr", "parakeet",
         "qwen3_asr", "sensevoice", "voxtral_realtime", "whisper",
     ]
 
@@ -68,7 +70,7 @@ final class ModelSession {
     /// library's implementation, which is a fact the helper owns rather than
     /// something either side has to guess from a model card.
     private static let takesLanguageHint: Set<String> = [
-        "cohere_asr", "qwen3_asr", "voxtral_realtime", "whisper",
+        "cohere_asr", "cohere_asr_v2", "qwen3_asr", "voxtral_realtime", "whisper",
     ]
 
     private var model: (any STTGenerationModel)?
@@ -121,6 +123,8 @@ final class ModelSession {
             loaded = try FireRedASR2Model.fromDirectory(directory)
         case "cohere_asr":
             loaded = try CohereTranscribeModel.fromDirectory(directory)
+        case "cohere_asr_v2":
+            loaded = try await CohereTranscribe2Model.fromModelDirectory(directory)
         case "voxtral_realtime":
             loaded = try VoxtralRealtimeModel.fromDirectory(directory)
         default:
@@ -147,7 +151,10 @@ final class ModelSession {
         // of a buffer; Whisper recomputes a fresh budget per 30-second window;
         // and Parakeet never consults it at all - its transducer decode is
         // bounded by symbols per frame instead. So it is a total for three
-        // types, a per-window cap for one, and inert for another.
+        // types, a per-window cap for one, and inert for another. Read in
+        // v0.2.2, not measured: Qwen3-ASR now caps each chunk instead (library
+        // commit 19f2296), and so does Cohere Transcribe 2 (`cohere_asr_v2`),
+        // for each 35-second piece it cuts.
         let defaults = model.defaultGenerationParameters
         let parameters = STTGenerateParameters(
             maxTokens: request.maxTokens ?? defaults.maxTokens,
@@ -155,14 +162,27 @@ final class ModelSession {
             topP: defaults.topP,
             topK: defaults.topK,
             verbose: false,
-            language: Self.takesLanguageHint.contains(type) ? language : nil,
+            language: Self.takesLanguageHint.contains(type) ? Self.hint(language, for: type) : nil,
             chunkDuration: Float(request.chunkSeconds ?? Double(defaults.chunkDuration)),
             minChunkDuration: defaults.minChunkDuration,
             repetitionPenalty: defaults.repetitionPenalty,
             repetitionContextSize: defaults.repetitionContextSize)
 
         let started = Date()
-        let output = model.generate(audio: MLXArray(samples), generationParameters: parameters)
+        let output: STTOutput
+        if let cohere2 = model as? CohereTranscribe2Model {
+            // The protocol's `generate` for this class ends the process with
+            // `preconditionFailure` on any error, an unsupported language among
+            // them. The overload with options throws instead, so the error
+            // reaches `speech` as an error. Default options are what the
+            // protocol method uses too: a verbatim transcript, which is also
+            // transcribe.cpp's default for this family, and no word timings.
+            output = try cohere2.generate(
+                audio: MLXArray(samples), generationParameters: parameters,
+                options: CohereTranscribe2Options())
+        } else {
+            output = model.generate(audio: MLXArray(samples), generationParameters: parameters)
+        }
         let seconds = Date().timeIntervalSince(started)
         // Not every model fills this in - Parakeet reports 0.0 - and zero
         // gigabytes is not a measurement. Absent says so; a zero would be read
@@ -193,6 +213,16 @@ final class ModelSession {
         return (segments, MLXResponse.Done(
             id: request.id, seconds: seconds, segments: segments.count,
             synthesized: false, peakMemoryGB: peak))
+    }
+
+    /// The language as this type's `generate` wants it. `speech` sends the tag
+    /// it was given, such as "en-US" or "zh-CN". Cohere Transcribe 2 accepts
+    /// only a bare code from its list and refuses anything else, so it gets the
+    /// primary subtag, lowercased. The other types take the tag as it comes.
+    static func hint(_ language: String?, for type: String) -> String? {
+        guard let language, type == "cohere_asr_v2" else { return language }
+        let primary = language.split(whereSeparator: { $0 == "-" || $0 == "_" }).first
+        return primary.map { $0.lowercased() }
     }
 
     // MARK: - Reading a directory
@@ -236,7 +266,14 @@ final class ModelSession {
         if value.contains("whisper") { return "whisper" }
         if value.contains("sensevoice") { return "sensevoice" }
         if value.contains("firered") { return "fireredasr2" }
-        if value.contains("cohere") { return "cohere_asr" }
+        if value.contains("cohere") {
+            // The library's own rule, so a directory it would load as one
+            // generation does not load here as the other.
+            if value.contains("transcribe-2") || value.contains("asr-v2") || value.contains("asr_v2") {
+                return "cohere_asr_v2"
+            }
+            return "cohere_asr"
+        }
         if value.contains("voxtral") { return "voxtral_realtime" }
         return nil
     }
@@ -270,7 +307,7 @@ final class ModelSession {
             if trimmed.isEmpty { continue }
             guard let start = number(item["start"]), let end = number(item["end"]) else {
                 // All or nothing, and the reason is transcript loss rather than
-                // tidiness. Two of the eight types return entries with no
+                // tidiness. Two of the nine types return entries with no
                 // timings at all, which is fine - they fall through to the
                 // whole-buffer span, which carries the model's full text. But a
                 // response that mixed timed and untimed entries would, entry by
@@ -282,7 +319,7 @@ final class ModelSession {
                 return []
             }
             // A repair, not a check: `end < start` cannot happen with any of
-            // the eight types today, and if a future one produces it this hides
+            // the nine types today, and if a future one produces it this hides
             // it rather than reporting it. That is the lesser harm - the
             // alternative is publishing a span that runs backwards - but it is
             // a repair.

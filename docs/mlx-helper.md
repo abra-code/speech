@@ -106,7 +106,10 @@ across every chunk of a buffer, so it is a total for the whole request and
 running out truncates the tail silently (MLX Audio issue #249); Whisper
 recomputes a fresh budget for each 30-second window, so it is a per-window cap;
 and Parakeet never reads it at all, its decode being bounded by symbols per
-frame instead. Send it as a safety limit, not as a length control.
+frame instead. Since v0.2.2, read in the source rather than measured,
+Qwen3-ASR caps each chunk instead (library commit 19f2296), and Cohere
+Transcribe 2 (`cohere_asr_v2`) caps each 35-second piece it cuts. Send it as a
+safety limit, not as a length control.
 
 ### `unload` and `bye`
 
@@ -211,7 +214,9 @@ timestamps whatever its model card says. Measured across the eight types in
 v0.1.3: Parakeet and Nemotron return real spans from their own alignment,
 Whisper and Qwen3-ASR return one span per decoding chunk, and Cohere,
 FireRedASR2, SenseVoice and Voxtral return either nothing or a dictionary with
-no `start` and `end` at all - so those four always synthesize.
+no `start` and `end` at all - so those four always synthesize. Cohere
+Transcribe 2 (`cohere_asr_v2`, added in v0.2.2) returns one span per 35-second
+piece, like Whisper and Qwen3-ASR.
 
 `synthesized: false` therefore means "the model said", not "finely". A Whisper
 span is a 30-second window and a Qwen3-ASR span is a `chunk_seconds` window,
