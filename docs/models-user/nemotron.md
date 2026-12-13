@@ -36,3 +36,4 @@ It loses to the built-in engines on every language measured, which is the honest
 
 - Several versions are offered that differ only in how long they wait before showing text. A shorter wait puts words on screen sooner; a longer one is slightly more accurate. Each is a separate download.
 - These figures come from transcribing files, so they flatter it: judge it live, where its competition is the built-in dictation engine rather than the models above.
+- In Polish, German, Spanish and French, Nemotron Unified makes 43 to 73 percent fewer errors live (5% to 11% against 15% to 23%). This model's strength is staying close: its text runs about half a second behind you, where Nemotron Unified's runs 4 to 6 seconds behind.

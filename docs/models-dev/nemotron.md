@@ -25,6 +25,8 @@ On files it lost to Apple in all three languages, on both engines and at every c
 
 It writes text while the audio is still arriving, which the models that beat it on files cannot do. The Core ML builds differ only in chunk size - 0.56, 1.12 and 2.24 seconds. A shorter chunk shows text sooner; a longer one is slightly more accurate. Each chunk size is a separate download of about 664 MB.
 
+On the continuous FLEURS passages in Polish, German, Spanish and French (2026-12-13), `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` keeps its finals about half a second behind the speaker, the closest of any row measured on that audio, at 15% to 23% WER. `fluid.nemotron-unified@stream-2080` makes 43 to 73 percent fewer errors there (5% to 11%) with its finals 4.6 to 6.0 s behind (docs/models-dev/nemotron-unified.md).
+
 ## Language tags
 
 Nemotron requires a region: it accepts `pl-PL` and rejects `pl`, the opposite of Canary, Qwen3-ASR and Whisper. `speech` converts a tag to the model's own form, so either works. It detects the spoken language on its own.
