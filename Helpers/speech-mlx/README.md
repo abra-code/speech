@@ -120,13 +120,15 @@ which is the file that makes a build reproducible - review it in diffs. The
 numbers in the SpeechApp repository's `reference/` are only reproducible with
 the graph that produced them.
 
-`build-speech-mlx.sh` updates that set before every build
-(`tools/update-packages.sh speech-mlx`): it re-resolves to the newest versions
-the ranges allow, prints which pins moved, rewrites the versions the helper
-reports in `Sources/speech-mlx/Version.swift`, and names any direct dependency
-whose newest release a range still blocks - mlx-swift-lm, for instance, holds
-mlx-swift to its own minor version. `./build-speech-mlx.sh --no-update` builds
-exactly what `Package.resolved` pins.
+`./build-speech-mlx.sh` builds exactly what `Package.resolved` pins, and before
+every build it checks for newer versions the ranges allow
+(`tools/update-packages.sh speech-mlx --check`) and lists them at the end of the
+run. `./build-speech-mlx.sh --update` moves that set: it re-resolves to the
+newest versions the ranges allow, prints which pins moved, rewrites the versions
+the helper reports in `Sources/speech-mlx/Version.swift`, and names any direct
+dependency whose newest release a range still blocks - mlx-swift-lm, for
+instance, holds mlx-swift to its own minor version. `--no-update` skips the
+check.
 
 The table below is the set as of the last time it was written down; the
 committed `Package.resolved` is the authority.

@@ -39,12 +39,12 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
 
 packages:
-  # Ranges, not exact pins. build-speech-mlx.sh moves both to the newest
-  # releases they allow before every build (tools/update-packages.sh), and the
-  # committed Package.resolved inside speech-mlx.xcodeproj records the exact
-  # versions each build used - that file is what makes a measurement
-  # reproducible, and `./build-speech-mlx.sh --no-update` builds exactly what it
-  # pins. Ranges rather than bumped exact pins because the MLX packages move
+  # Ranges, not exact pins. `./build-speech-mlx.sh --update` moves both to the
+  # newest releases they allow (tools/update-packages.sh), and the committed
+  # Package.resolved inside speech-mlx.xcodeproj records the exact versions each
+  # build used - that file is what makes a measurement reproducible, and a plain
+  # `./build-speech-mlx.sh` builds exactly what it pins and lists newer releases.
+  # Ranges rather than bumped exact pins because the MLX packages move
   # together: mlx-audio-swift 0.1.5 needs mlx-swift-lm 3.32.3, which needs
   # mlx-swift 0.32.x, and only the resolver can pick a set that agrees.
   mlx-audio-swift:

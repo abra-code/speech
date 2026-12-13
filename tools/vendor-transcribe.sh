@@ -19,9 +19,9 @@
 #   tools/vendor-transcribe.sh --report-upstream # reprint the last newer-release
 #                                                # reminder; builds and checks nothing
 #
-# ./build.sh passes --update unless it is given --no-update, the same policy as
-# its Swift packages: the default build moves to the newest release, and the
-# committed PIN records which one a build used.
+# ./build.sh passes --update only when it is given --update, the same policy as
+# its Swift packages: the default build uses the pinned release and reminds when
+# a newer one is out, and the committed PIN records which one a build used.
 #
 # Environment:
 #   SPEECH_VENDOR_OFFLINE=1   skip the "is there a newer release?" check, which
@@ -233,8 +233,8 @@ report_upstream() {
     printf '**  transcribe.cpp %s is published. This build used the pinned %s.\n' "$newer_tag" "$PINNED_TAG" >&2
     printf '**\n' >&2
     printf '**  Nothing is broken. It was not updated because this run had no\n' >&2
-    printf '**  --update (./build.sh --no-update, or this script run directly).\n' >&2
-    printf '**  A default ./build.sh moves to it, and stops if a patch in\n' >&2
+    printf '**  --update. Test it before a release: ./build.sh --update moves to\n' >&2
+    printf '**  it, and stops if a patch in\n' >&2
     printf '**  patches/transcribe.cpp/ no longer applies, if the release already\n' >&2
     printf '**  carries one, or if the vendored Swift wrapper in Sources/TranscribeCpp\n' >&2
     printf '**  does not match its ABI hash or version.\n' >&2
