@@ -15,6 +15,6 @@
 
 enum HelperVersion {
     static let helper = "0.2.1"
-    static let mlxAudio = "0.1.6"
-    static let mlxSwift = "0.32.3"
+    static let mlxAudio = "0.2.2"
+    static let mlxSwift = "0.33.1"
 }

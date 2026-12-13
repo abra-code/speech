@@ -126,28 +126,26 @@ every build it checks for newer versions the ranges allow
 run. `./build-speech-mlx.sh --update` moves that set: it re-resolves to the
 newest versions the ranges allow, prints which pins moved, rewrites the versions
 the helper reports in `Sources/speech-mlx/Version.swift`, and names any direct
-dependency whose newest release a range still blocks - mlx-swift-lm, for
-instance, holds mlx-swift to its own minor version. `--no-update` skips the
+dependency whose newest release a range still blocks. `--no-update` skips the
 check.
 
-The table below is the set as of the last time it was written down; the
-committed `Package.resolved` is the authority.
+The table below is the set as of the last time it was written down
+(2026-12-13); the committed `Package.resolved` is the authority.
 
 | package | version | why it is in the graph |
 | --- | --- | --- |
-| `mlx-audio-swift` | 0.1.3 | direct: the eight speech-to-text model implementations the helper exposes |
-| `mlx-swift` | 0.31.6 | direct: MLX itself, and the Metal shaders that make `mlx-swift_Cmlx.bundle` |
-| `mlx-swift-lm` | 3.31.4 | via mlx-audio-swift: `MLXLMCommon` is imported by six of the eight model types, and the language-model half of Qwen3-ASR and Voxtral is its own |
-| `swift-transformers` | 1.3.4 | via mlx-audio-swift: tokenizers for Whisper and Qwen3-ASR |
-| `swift-huggingface` | 0.10.0 | via mlx-audio-swift and swift-transformers: the Hub client. The helper never calls it - downloads are the CLI's job - but it links |
-| `swift-jinja` | 2.4.2 | via swift-transformers: chat templates |
+| `mlx-audio-swift` | 0.2.2 | direct: the eight speech-to-text model implementations the helper exposes. By 0.1.6 it carried its own language-model code (`MLXAudioCore/LM`) instead of depending on mlx-swift-lm |
+| `mlx-swift` | 0.33.1 | direct: MLX itself, and the Metal shaders that make `mlx-swift_Cmlx.bundle` |
+| `swift-transformers` | 1.4.0 | via mlx-audio-swift: tokenizers for Whisper and Qwen3-ASR |
+| `swift-huggingface` | 1.0.2 | via mlx-audio-swift and swift-transformers: the Hub client. The helper never calls it - downloads are the CLI's job - but it links |
+| `eventsource` | 1.6.1 | via swift-huggingface: server-sent events for its HTTP client |
+| `swift-jinja` | 3.4.0 | via swift-transformers: chat templates |
 | `swift-crypto` | 4.5.2 | via swift-transformers and swift-huggingface. On Apple platforms its Crypto product is CryptoKit; the BoringSSL it vendors is compiled only where there is no CryptoKit |
-| `swift-asn1` | 1.7.2 | via swift-crypto |
-| `swift-collections` | 1.6.0 | via swift-transformers and swift-jinja |
+| `swift-asn1` | 1.7.6 | via swift-crypto |
+| `swift-collections` | 1.7.7 | via swift-transformers and swift-jinja |
 | `swift-numerics` | 1.1.1 | via mlx-swift |
-| `swift-argument-parser` | 1.8.2 | via mlx-swift |
-| `swift-syntax` | 603.0.2 | via mlx-swift-lm: backs a compiler macro plugin, so it is build-time only |
-| `yyjson` | 0.12.0 | via swift-transformers |
+| `yyjson` | 0.13.0 | via swift-transformers, whose Swift 6.1 manifest pins it exactly (its older manifest keeps 0.12.0) |
+| `zstd` | 1.6.0 | via mlx-audio-swift: decompresses Phonon2's archives, a model type the helper does not expose, but it links |
 | `eventsource` | 1.5.1 | via swift-huggingface |
 
 Fourteen, and that is fewer than the manifests name: `swift-docc-plugin`,
@@ -228,5 +226,5 @@ instrumented binary and reads as a false clean.
 
 SwiftPM resolves every declared dependency whether or not the product that uses
 it is being built. A `speech-mlx` product in the root manifest would therefore
-put mlx-swift, mlx-swift-lm, swift-transformers and swift-huggingface into the
+put mlx-swift, swift-transformers and swift-huggingface into the
 graph of `swift build` for the main binary, which is the opposite of optional.

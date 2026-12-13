@@ -351,7 +351,7 @@ Its xcframework is dynamic, unlike FluidAudio's static dependency, so
 embeds both - along with `speech-catalog/`, the built-in model catalog, which
 `speech` refuses to start without (docs/catalog.md).
 
-## `mlx.*` - mlx-audio-swift 0.1.3 on mlx-swift 0.31.6, Metal, in another process
+## `mlx.*` - mlx-audio-swift 0.2.2 on mlx-swift 0.33.1, Metal, in another process
 
 Safetensors checkpoints from mlx-community on Hugging Face, run through
 `speech-mlx`: a separate binary that turns PCM into spans and does nothing
@@ -361,7 +361,7 @@ know that a catalog exists, because `speech` already has all of that.
 The out-of-process split is the distinguishing property and it is not tidiness.
 mlx-swift compiles its Metal kernels into a resource bundle that has to travel
 beside the binary, mlx-audio-swift pulls in four more packages directly and
-fourteen once resolved, and the API has changed shape more than once. Behind a
+eleven once resolved, and the API has changed shape more than once. Behind a
 protocol of four requests, all of that churn moves inside a binary this tool can
 also ship without. See
 [docs/mlx-helper.md](mlx-helper.md) for the wire format; the test suite parses
@@ -381,6 +381,12 @@ large-v3-turbo. All batch only, with segment timestamps and a language hint;
 every row but the English-only `parakeet-tdt_ctc-110m` also identifies the
 language on its own. No row here streams, none reports word timings, and none
 accepts a custom vocabulary.
+
+The measurements in this section were taken on mlx-audio-swift 0.1.6 and
+mlx-swift 0.32.3 in October 2026 and have not been repeated on 0.2.2 and 0.33.1
+(pinned 2026-12-13) yet. After the move all five rows loaded and transcribed a
+FLEURS English sentence, and three of them a Polish one, with the language
+hint taken.
 
 Memory is the third shape in this catalog. `peak_memory_bytes` for an `mlx` row
 is this process plus the helper's own peak footprint, because both are resident

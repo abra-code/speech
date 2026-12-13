@@ -15,7 +15,7 @@
 # It is also why the helper lives here rather than as a product of the root
 # Package.swift: SwiftPM resolves every declared dependency whether or not the
 # product using it is being built, so a `speech-mlx` product there would put
-# mlx-swift, mlx-swift-lm, swift-transformers and swift-huggingface into the
+# mlx-swift, swift-transformers and swift-huggingface into the
 # graph of `swift build` for the main binary. Stage 4B's whole premise is that
 # MLX is optional; a dependency you clone in order not to use it is not.
 #
