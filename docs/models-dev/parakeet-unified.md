@@ -4,7 +4,7 @@
 > FLEURS test sets. Use these numbers as a guide: results on your Mac and with
 > your own recordings can differ.
 
-NVIDIA's Parakeet Unified 0.6B, English only. One of the fastest models measured, and the most accurate English model that uses under 1 GB of memory.
+NVIDIA's Parakeet Unified 0.6B, English only. One of the fastest models measured, and on LibriSpeech the most accurate English model that uses under 1 GB of memory. On FLEURS English `ggml.cohere-transcribe-2.0-nano@q8_0`, at 0.73 GB, is 0.24 points better.
 
 ## Measurements
 
@@ -20,7 +20,7 @@ The two Core ML precisions give the same accuracy and speed; fp16 only uses 583 
 
 ## When to choose it
 
-English where speed matters. For the best English accuracy, `ggml.qwen3-asr-1.7b@q8_0` is more than a point better, at about a tenth of the speed and nearly four times the memory.
+English where speed matters. For the best English accuracy, `ggml.cohere-transcribe-2.0@q8_0` is 1.24 points better on FLEURS English and 0.17 to 0.42 points better on LibriSpeech, at about a quarter of the speed and 3.7 times the memory (Cohere measured 2026-12-13; this row re-run on FluidAudio 0.18.6 on 2026-12-12: 4.90 on FLEURS, 1.84 and 3.37 on LibriSpeech, 147-199x). The nano build, `ggml.cohere-transcribe-2.0-nano@q8_0`, uses about the same memory as `@int8`; it is 0.24 points better on FLEURS and 0.12 to 0.37 points worse on LibriSpeech, at about two thirds of the speed.
 
 ## Limits
 
