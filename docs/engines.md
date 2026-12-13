@@ -255,16 +255,18 @@ came with transcribe.cpp 0.6.0: Cohere Transcribe 2.0 and its nano version (14
 languages, both identify the language), GigaAM multilingual v2 (21 languages,
 needs `--language`), and `nemotron-labs-unified-asr-0.6b`, the weights behind
 `fluid.nemotron-unified`, which also streams. Their Q8_0 builds were measured
-on FLEURS Polish, German, Spanish and French on 2026-12-12. Cohere Transcribe
-2.0 is the most accurate row in all four (2.25% to 3.31% WER, 0.7 to 3 points
-ahead of the best earlier row) at 40-49x real time and 2.6 GB, even though it
-writes numbers as digits, which the scorer counts against it. GigaAM and the
-nano build run at about 100x in 0.7 to 1.1 GB and still beat every earlier row
-in Polish, German and Spanish. The Nemotron Unified build is as accurate as
-`fluid.nemotron-unified` or slightly more (up to 0.3 points) at about half its
-speed. The
-Q4_K_M builds, English and Chinese are not measured yet
-([docs/benchmarks](benchmarks/README.md)).
+on FLEURS English, Polish, German, Spanish and French and on LibriSpeech on
+2026-12-12 and 13. Cohere Transcribe 2.0 is the most accurate row in the four
+European languages (2.25% to 3.31% WER, 0.7 to 3 points ahead of the best
+earlier row) and in FLEURS English (3.66%, level with Qwen3-ASR's 3.74% at 3.5
+times its speed), at 40-56x real time and 2.6 GB, even though it writes numbers
+as digits, which the scorer counts against it. On LibriSpeech only the Granite
+rows beat it. GigaAM and the nano build run at about 100x in 0.7 to 1.1 GB and
+still beat every earlier row in Polish, German and Spanish. In English the nano
+build is sixth of 43 rows, and GigaAM trails Parakeet Unified. The Nemotron
+Unified build is as accurate as `fluid.nemotron-unified` or slightly more (up to
+0.3 points) at about half its speed. The Q4_K_M builds and Chinese are not
+measured yet ([docs/benchmarks](benchmarks/README.md)).
 
 Any figure quoted on this page or in [docs/models.catalog.tsv](models.catalog.tsv) is a property of a
 build, not a score: sizes and capability flags are stable, but speed and

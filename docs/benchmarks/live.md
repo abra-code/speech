@@ -34,7 +34,7 @@ measured on a handful of them separates nothing.
 ## Provenance
 
 Machine Apple M5, macOS 26.6.2 / 26.7.0 / 27.0.0 / 27.0.1 / 27.2.0 / 27.2.1,
-measured 2026-09-13 to 2026-12-12, 74 cells, from tools/live-cells.tsv.
+measured 2026-09-13 to 2026-12-13, 94 cells, from tools/live-cells.tsv.
 
 ## The rows, by corpus
 
@@ -80,16 +80,21 @@ changes from sentence to sentence; what the passage has in common with the
 LibriSpeech one is the thing being measured - a minute of speech with no cut
 edge for a session to find a boundary at.
 
-6 rows, ranked by WER.
+11 rows, ranked by WER.
 
 | # | Model | Recordings | macOS | WER | First text | Finals behind | Worst | Tail lost | Peak memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `apple.transcriber` | 20 | 26.7.0 | 10.67% | 11.74 s | 11.10 s | 13.84 s | 7 words | 0.03 GB |
-| 2 | `apple.transcriber` | 20 | 27.0.0 | 10.67% | 11.72 s | 11.07 s | 13.81 s | 7 words | 0.03 GB |
-| 3 | `apple.transcriber` | 20 | 27.2.0 | 10.72% | 11.72 s | 11.07 s | 13.81 s | 7 words | 0.03 GB |
-| 4 | `apple.dictation` | 20 | 27.2.0 | 20.75% | 2.77 s | 2.33 s | 4.82 s | 60 words | 0.03 GB |
-| 5 | `apple.dictation` | 20 | 27.0.0 | 20.83% | 2.79 s | 2.33 s | 4.81 s | 43 words | 0.03 GB |
-| 6 | `apple.dictation` | 20 | 26.7.0 | 21.00% | 2.78 s | 2.37 s | 4.84 s | 43 words | 0.03 GB |
+| 1 | `fluid.parakeet-v3@int8` | 20 | 27.2.1 | 6.13% | 13.14 s | 13.78 s | 18.26 s | none | 0.55 GB |
+| 2 | `fluid.nemotron-unified@stream-2080` | 20 | 27.2.1 | 7.16% | 4.21 s | 5.98 s | 10.73 s | none | 0.68 GB |
+| 3 | `fluid.nemotron-unified@stream-560` | 20 | 27.2.1 | 8.32% | 3.04 s | 5.09 s | 9.69 s | none | 0.67 GB |
+| 4 | `fluid.nemotron-unified@stream-1120` | 20 | 27.2.1 | 8.44% | 3.43 s | 5.09 s | 9.19 s | none | 0.67 GB |
+| 5 | `apple.transcriber` | 20 | 26.7.0 | 10.67% | 11.74 s | 11.10 s | 13.84 s | 7 words | 0.03 GB |
+| 6 | `apple.transcriber` | 20 | 27.0.0 | 10.67% | 11.72 s | 11.07 s | 13.81 s | 7 words | 0.03 GB |
+| 7 | `apple.transcriber` | 20 | 27.2.0 | 10.72% | 11.72 s | 11.07 s | 13.81 s | 7 words | 0.03 GB |
+| 8 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 20 | 27.2.1 | 15.43% | 2.60 s | 0.54 s | 2.35 s | 7 words | 1.05 GB |
+| 9 | `apple.dictation` | 20 | 27.2.0 | 20.75% | 2.77 s | 2.33 s | 4.82 s | 60 words | 0.03 GB |
+| 10 | `apple.dictation` | 20 | 27.0.0 | 20.83% | 2.79 s | 2.33 s | 4.81 s | 43 words | 0.03 GB |
+| 11 | `apple.dictation` | 20 | 26.7.0 | 21.00% | 2.78 s | 2.37 s | 4.84 s | 43 words | 0.03 GB |
 
 ### FLEURS Spanish (es_419), continuous
 
@@ -99,16 +104,21 @@ changes from sentence to sentence; what the passage has in common with the
 LibriSpeech one is the thing being measured - a minute of speech with no cut
 edge for a session to find a boundary at.
 
-6 rows, ranked by WER.
+11 rows, ranked by WER.
 
 | # | Model | Recordings | macOS | WER | First text | Finals behind | Worst | Tail lost | Peak memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `apple.transcriber` | 20 | 26.7.0 | 4.30% | 11.73 s | 10.15 s | 13.00 s | none | 0.02 GB |
 | 2 | `apple.transcriber` | 20 | 27.0.0 | 4.30% | 11.72 s | 10.19 s | 12.98 s | none | 0.02 GB |
 | 3 | `apple.transcriber` | 20 | 27.2.0 | 4.30% | 11.71 s | 10.19 s | 12.97 s | none | 0.02 GB |
-| 4 | `apple.dictation` | 20 | 27.2.0 | 11.83% | 2.26 s | 2.31 s | 4.46 s | none | 0.02 GB |
-| 5 | `apple.dictation` | 20 | 27.0.0 | 11.90% | 2.26 s | 2.33 s | 4.45 s | none | 0.02 GB |
-| 6 | `apple.dictation` | 20 | 26.7.0 | 18.43% | 2.07 s | 2.27 s | 2.52 s | 96 words | 0.02 GB |
+| 4 | `fluid.nemotron-unified@stream-2080` | 20 | 27.2.1 | 5.19% | 3.18 s | 5.50 s | 7.50 s | 6 words | 0.68 GB |
+| 5 | `fluid.nemotron-unified@stream-560` | 20 | 27.2.1 | 5.19% | 2.41 s | 3.92 s | 6.97 s | none | 0.67 GB |
+| 6 | `fluid.nemotron-unified@stream-1120` | 20 | 27.2.1 | 5.26% | 2.85 s | 4.23 s | 6.12 s | none | 0.67 GB |
+| 7 | `fluid.parakeet-v3@int8` | 20 | 27.2.1 | 8.77% | 13.16 s | 11.88 s | 16.97 s | 43 words | 0.55 GB |
+| 8 | `apple.dictation` | 20 | 27.2.0 | 11.83% | 2.26 s | 2.31 s | 4.46 s | none | 0.02 GB |
+| 9 | `apple.dictation` | 20 | 27.0.0 | 11.90% | 2.26 s | 2.33 s | 4.45 s | none | 0.02 GB |
+| 10 | `apple.dictation` | 20 | 26.7.0 | 18.43% | 2.07 s | 2.27 s | 2.52 s | 96 words | 0.02 GB |
+| 11 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 20 | 27.2.1 | 19.29% | 1.96 s | 0.51 s | 1.57 s | 177 words | 1.05 GB |
 
 ### FLEURS French (fr_FR), continuous
 
@@ -118,16 +128,21 @@ changes from sentence to sentence; what the passage has in common with the
 LibriSpeech one is the thing being measured - a minute of speech with no cut
 edge for a session to find a boundary at.
 
-6 rows, ranked by WER.
+11 rows, ranked by WER.
 
 | # | Model | Recordings | macOS | WER | First text | Finals behind | Worst | Tail lost | Peak memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `apple.transcriber` | 20 | 26.7.0 | 8.07% | 11.74 s | 10.15 s | 13.31 s | none | 0.02 GB |
 | 2 | `apple.transcriber` | 20 | 27.0.0 | 8.07% | 11.71 s | 10.13 s | 13.27 s | none | 0.02 GB |
 | 3 | `apple.transcriber` | 20 | 27.2.0 | 8.07% | 11.71 s | 10.12 s | 13.27 s | none | 0.02 GB |
-| 4 | `apple.dictation` | 20 | 26.7.0 | 30.28% | 1.57 s | 2.22 s | 2.67 s | 73 words | 0.02 GB |
-| 5 | `apple.dictation` | 20 | 27.2.0 | 30.43% | 1.56 s | 2.23 s | 2.51 s | 72 words | 0.02 GB |
-| 6 | `apple.dictation` | 20 | 27.0.0 | 30.59% | 1.57 s | 2.32 s | 3.15 s | 158 words | 0.02 GB |
+| 4 | `fluid.nemotron-unified@stream-2080` | 20 | 27.2.1 | 10.71% | 3.18 s | 4.80 s | 12.83 s | 34 words | 0.68 GB |
+| 5 | `fluid.nemotron-unified@stream-1120` | 20 | 27.2.1 | 12.27% | 2.28 s | 4.31 s | 12.85 s | 12 words | 0.67 GB |
+| 6 | `fluid.parakeet-v3@int8` | 20 | 27.2.1 | 12.61% | 13.16 s | 13.57 s | 22.30 s | 63 words | 0.55 GB |
+| 7 | `fluid.nemotron-unified@stream-560` | 20 | 27.2.1 | 13.42% | 1.89 s | 4.21 s | 12.77 s | 54 words | 0.67 GB |
+| 8 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 20 | 27.2.1 | 18.79% | 1.44 s | 0.48 s | 1.00 s | 19 words | 1.05 GB |
+| 9 | `apple.dictation` | 20 | 26.7.0 | 30.28% | 1.57 s | 2.22 s | 2.67 s | 73 words | 0.02 GB |
+| 10 | `apple.dictation` | 20 | 27.2.0 | 30.43% | 1.56 s | 2.23 s | 2.51 s | 72 words | 0.02 GB |
+| 11 | `apple.dictation` | 20 | 27.0.0 | 30.59% | 1.57 s | 2.32 s | 3.15 s | 158 words | 0.02 GB |
 
 ### FLEURS Polish (pl_PL), continuous
 
@@ -137,14 +152,19 @@ changes from sentence to sentence; what the passage has in common with the
 LibriSpeech one is the thing being measured - a minute of speech with no cut
 edge for a session to find a boundary at.
 
-4 rows, ranked by WER.
+9 rows, ranked by WER.
 
 | # | Model | Recordings | macOS | WER | First text | Finals behind | Worst | Tail lost | Peak memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `apple.dictation` | 20 | 27.2.0 | 18.14% | 1.80 s | 2.44 s | 5.50 s | 16 words | 0.02 GB |
-| 2 | `apple.dictation` | 20 | 26.7.0 | 18.18% | 1.81 s | 2.48 s | 5.50 s | 16 words | 0.02 GB |
-| 3 | `apple.dictation` | 20 | 27.0.0 | 18.18% | 1.81 s | 2.48 s | 5.49 s | 16 words | 0.02 GB |
-| 4 | `apple.dictation` | 20 | 27.0.1 | 18.18% | 1.81 s | 2.48 s | 5.48 s | 16 words | 0.02 GB |
+| 1 | `fluid.nemotron-unified@stream-2080` | 20 | 27.2.1 | 9.83% | 3.18 s | 4.64 s | 5.82 s | none | 0.67 GB |
+| 2 | `fluid.nemotron-unified@stream-1120` | 20 | 27.2.1 | 9.92% | 2.28 s | 4.04 s | 5.43 s | none | 0.67 GB |
+| 3 | `fluid.parakeet-v3@int8` | 20 | 27.2.1 | 10.36% | 13.17 s | 11.90 s | 13.55 s | none | 0.56 GB |
+| 4 | `fluid.nemotron-unified@stream-560` | 20 | 27.2.1 | 10.84% | 2.08 s | 3.69 s | 4.85 s | none | 0.67 GB |
+| 5 | `apple.dictation` | 20 | 27.2.0 | 18.14% | 1.80 s | 2.44 s | 5.50 s | 16 words | 0.02 GB |
+| 6 | `apple.dictation` | 20 | 26.7.0 | 18.18% | 1.81 s | 2.48 s | 5.50 s | 16 words | 0.02 GB |
+| 7 | `apple.dictation` | 20 | 27.0.0 | 18.18% | 1.81 s | 2.48 s | 5.49 s | 16 words | 0.02 GB |
+| 8 | `apple.dictation` | 20 | 27.0.1 | 18.18% | 1.81 s | 2.48 s | 5.48 s | 16 words | 0.02 GB |
+| 9 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 20 | 27.2.1 | 22.65% | 1.64 s | 0.45 s | 0.91 s | 2 words | 1.06 GB |
 
 ### FLEURS Mandarin (cmn_Hans_CN), continuous
 

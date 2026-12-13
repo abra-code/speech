@@ -341,17 +341,19 @@ committed span, which is an estimate and is named as one in the code. **Voice
 activity detection replaces all of this**: utterance boundaries belong to the
 audio, not to the text.
 
-Two of the seven built-in ggml families have a streaming decoder (Granite Speech, added later, has none), and which two matters:
+Three of the built-in ggml families have a streaming decoder, and which three matters:
 
 | row | streams | note |
 | --- | --- | --- |
 | `parakeet-unified-en-0.6b` | yes | English only |
-| `nemotron-3.5-asr-streaming-0.6b` | yes | lost to Apple in all three languages in spike 2 |
+| `nemotron-3.5-asr-streaming-0.6b` | yes | 15% to 23% WER on continuous Polish, German, Spanish and French |
+| `nemotron-labs-unified-asr-0.6b` | yes | 25 European languages; not measured live |
 | every other ggml row | no | including `parakeet-tdt-0.6b-v3`, the fast multilingual one |
 
-So live mode on this engine is currently either an English-only model or the
-weakest multilingual row in the catalog. The `fluid` rows are where multilingual
-live has to come from.
+Measured on the continuous FLEURS passages on 2026-12-13,
+`nemotron-3.5-asr-streaming-0.6b` keeps its finals half a second behind the
+speaker, but it makes 1.8 to 3.7 times the errors of
+`fluid.nemotron-unified@stream-2080` (5% to 11%). The `fluid` rows are where multilingual live comes from today.
 
 **One measured trap.** `nemotron-3.5-asr-streaming-0.6b` accepts the parakeet
 stream extension, and with the library's default right-context it finalizes
@@ -433,7 +435,8 @@ Four families of them stream. Two answer the same question - a language Apple
 does not have - differently enough that both are worth keeping. The third is
 English only and is here for a different reason: its latency is a dial the
 caller turns. The fourth, Nemotron Unified, is that same dial in 25 European
-languages, and has not been measured live yet.
+languages, and on continuous European speech it puts text on screen far sooner
+than any other accurate row.
 
 ### `fluid.parakeet-v3`, the row with the most languages
 
@@ -484,6 +487,14 @@ part is a real cost: a sentence that ends on the word held back for the next
 window waits one more window, 17.6 s in the worst passage. The phrases this row
 drops inside a few passages, and the last nine words of one, are the same on
 0.17.7 and come from the library's sliding window.
+
+**On the continuous FLEURS passages, measured 2026-12-13, int8 scored 6.13% in
+German, 10.36% in Polish, 8.77% in Spanish and 12.61% in French.** German is
+the best live score measured in that language, a point ahead of Nemotron Unified;
+in Polish it is about half a point behind Nemotron Unified. The wait is the same as in English:
+13 s to the first text and finals 12 to 14 s behind. In Spanish and French the
+sessions ended short of the reference, 43 and 63 trailing words across 20
+passages.
 
 A failed window ends the token stream for the rest of the session, on purpose:
 the library will not resume a revision lineage across a lost window. The
@@ -713,7 +724,35 @@ engine. Three tiers are published: `@stream-2080`, `@stream-1120` and
 prompt is fixed when the model loads, so a session for a language other than the
 one the row was prepared for loads the model again before it starts, a few
 seconds from the CoreML cache; with no language the model gets its `auto`
-prompt. Not measured live yet.
+prompt.
+
+**Measured on the continuous FLEURS passages on 2026-12-13** (20 passages of
+about a minute per language), against the other live rows on the same audio:
+
+| | `@stream-2080` | `@stream-1120` | `@stream-560` | `fluid.parakeet-v3@int8` | Apple's best live row |
+| --- | --- | --- | --- | --- | --- |
+| Polish WER | 9.83% | 9.92% | 10.84% | 10.36% | 18.14% (dictation) |
+| German WER | 7.16% | 8.44% | 8.32% | 6.13% | 10.67% (transcriber) |
+| Spanish WER | 5.19% | 5.26% | 5.19% | 8.77% | 4.30% (transcriber) |
+| French WER | 10.71% | 12.27% | 13.42% | 12.61% | 8.07% (transcriber) |
+| First text | 3.2-4.2 s | 2.3-3.4 s | 1.9-3.0 s | 13.1-13.2 s | 11.7 s (transcriber) |
+| Finals behind | 4.6-6.0 s | 4.0-5.1 s | 3.7-5.1 s | 11.9-13.8 s | 10.1-11.1 s (transcriber) |
+
+Apple's rows were measured on macOS 27.2.0 and earlier; macOS has no
+transcriber for Polish, so its Polish row is dictation, which shows text in
+1.8 s.
+
+The tiers are a dial: `@stream-2080` is the most accurate tier in every
+language (tied with `@stream-560` in Spanish), and `@stream-560` shows text
+about a second sooner. The gap between them is none in Spanish, about a point
+in Polish and German, and 2.7 points in French. Against
+the other accurate rows the trade is plain. `@stream-2080` is the most accurate
+live row in Polish, second to Parakeet v3 in German by a point, and second to
+Apple's transcriber in Spanish by 0.9 points and in French by 2.6. It shows its
+first text 8 to 10 seconds sooner than those rows and keeps its finals 5 to 9
+seconds closer to the speaker. French is its weak spot in another way
+too: the sessions ended short of the reference by 12 to 54 trailing words
+across the 20 passages, depending on the tier.
 
 ## Measuring it: `eval --live`
 
@@ -819,7 +858,8 @@ one means nothing for thirteen seconds.
   200-row grid is the open item, and this row adds a second one - a corpus of
   continuous speech, because every FLEURS row is one sentence and no measurement
   taken on them says anything about dictation.
-- **Nemotron Unified live, in any language.** Its three `fluid` streaming rows
-  and the `ggml` one, `ggml.nemotron-labs-unified-asr-0.6b`, load, transcribe
-  and stream, and nothing more is known: no live measurement has been taken on
-  them yet.
+- **Nemotron Unified live through ggml, and in English.** The three `fluid`
+  streaming rows are measured on continuous Polish, German, Spanish and French
+  (above). `ggml.nemotron-labs-unified-asr-0.6b` loads, transcribes and
+  streams, but has no live measurement, and no Nemotron Unified row has been
+  measured live in English.
