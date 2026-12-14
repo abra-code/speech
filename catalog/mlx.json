@@ -76,7 +76,7 @@
       "engine": "mlx",
       "model": "qwen3-asr-1.7b",
       "family": "qwen3-asr",
-      "note": "Two variants of the five mlx-community publishes, lined up with the q8_0 and q4_k_m pair the other engines are measured at; bf16 exists and is 4.1 GB. No tokenizer.json: this family tokenizes from vocab.json plus merges.txt, and the helper writes a tokenizer.json of its own the first time it reads the directory. One span per decoding chunk. The 300 s ceiling is not only memory: max_tokens is one budget spent across every chunk of a request (MLX Audio issue #249), so a long buffer drops its tail in silence - one hour of speech measured 21.66% WER without the ceiling against 15.13% with it, and 5.17 GB against 4.01 GB.",
+      "note": "Two variants of the five mlx-community publishes, lined up with the q8_0 and q4_k_m pair the other engines are measured at; bf16 exists and is 4.1 GB. No tokenizer.json: this family tokenizes from vocab.json plus merges.txt, and the helper writes a tokenizer.json of its own the first time it reads the directory. One span per decoding chunk. The 300 s ceiling is not only memory: until mlx-audio-swift 0.2.2, max_tokens was one budget spent across every chunk of a request (MLX Audio issue #249), so a long buffer dropped its tail in silence - on 0.1.6 one hour of speech measured 21.66% WER without the ceiling against 15.13% with it, and 5.17 GB against 4.01 GB. 0.2.2 caps each chunk instead; the ceiling stays until a long buffer is measured again.",
       "type": "qwen3_asr",
       "files": [
         "chat_template.json", "config.json", "generation_config.json", "merges.txt",

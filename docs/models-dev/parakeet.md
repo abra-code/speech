@@ -27,7 +27,7 @@ The three builds share the same weights and were measured on the same recordings
 - **Core ML** (`fluid.parakeet-v3@int8`) is about 1.8 times faster, uses about 430 MB less memory, and is the only build that accepts a custom vocabulary.
 - **MLX** scores within a tenth of a point of the ggml build (5.42 / 7.41 / 5.12 against 5.42 / 7.38 / 5.15), which shows these scores belong to the model, not to one engine. It is about 1.5 times faster than the ggml build and uses about four times its memory.
 
-**`fluid.parakeet-v3@int4` is not worth the savings.** It saves about 145 MB and costs 3 to 9 WER points, which puts it behind Apple in all three languages.
+**`fluid.parakeet-v3@int4` is not worth the savings.** It saves about 145 MB and costs 3 to 9 WER points, which puts it behind Apple in all three languages. Live, on the continuous FLEURS passages (2026-12-14), it falls further behind `@int8`: 22.7% WER in Polish, 15.1% in German and 22.0% in French, against 10.4%, 6.1% and 12.6%. Spanish is the exception, 6.5% against 8.8%, partly because the `@int8` sessions dropped 43 trailing words there and `@int4` dropped none.
 
 ## Limits
 
