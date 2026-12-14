@@ -35,14 +35,14 @@ property of the model and the speed as a property of this machine.
 | Machine | Apple M5 |
 | Memory | 25.77 GB |
 | macOS | 26.6.2 / 26.7.0 / 27.0.0 / 27.0.1 / 27.2.0 / 27.2.1 |
-| Measured | 2026-09-08 to 2026-12-13 |
-| Cells | 503 model-corpus pairs |
+| Measured | 2026-09-08 to 2026-12-14 |
+| Cells | 585 model-corpus pairs |
 | `speech` | speech 0.2.1 |
 | Apple Speech | bundled with macOS 27.2.1 |
 | FluidAudio | 0.18.6 |
 | transcribe.cpp | 0.6.0 |
-| mlx-audio-swift | 0.1.6 |
-| mlx-swift | 0.32.3 |
+| mlx-audio-swift | 0.2.2 |
+| mlx-swift | 0.33.1 |
 
 The machine, the OS and the date are recorded by each cell. The version rows
 are not: `speech eval` does not write them into a summary, so they are read
@@ -60,14 +60,14 @@ measurements.tsv holds every cell.
 
 | Corpus | Rows | Audio | Reference words | Models scored |
 | --- | --- | --- | --- | --- |
-| en_us | 647 | 1.8 h | 14,465 | 43 |
-| de_de | 862 | 3.2 h | 18,703 | 30 |
-| es_419 | 908 | 3.1 h | 23,314 | 30 |
-| fr_fr | 676 | 2.0 h | 17,075 | 30 |
-| pl_pl | 758 | 2.1 h | 14,380 | 27 |
-| cmn_hans_cn | 945 | 3.1 h | 32,925 | 16 |
-| librispeech-test-clean | 2620 | 5.5 h | 52,576 | 42 |
-| librispeech-test-other | 2939 | 5.4 h | 52,343 | 42 |
+| en_us | 647 | 1.8 h | 14,465 | 49 |
+| de_de | 862 | 3.2 h | 18,703 | 36 |
+| es_419 | 908 | 3.1 h | 23,314 | 36 |
+| fr_fr | 676 | 2.0 h | 17,075 | 36 |
+| pl_pl | 758 | 2.1 h | 14,380 | 33 |
+| cmn_hans_cn | 945 | 3.1 h | 32,925 | 22 |
+| librispeech-test-clean | 2620 | 5.5 h | 52,576 | 48 |
+| librispeech-test-other | 2939 | 5.4 h | 52,343 | 48 |
 
 FLEURS - Few-shot Learning Evaluation of Universal Representations of Speech,
 published under the Creative Commons Attribution 4.0 license - is read speech
@@ -81,19 +81,19 @@ splits are ranked apart and never pooled.
 
 | Corpus | Most accurate | Score | RTFx | Peak memory |
 | --- | --- | --- | --- | --- |
-| en_us | `ggml.cohere-transcribe-2.0@q8_0` | 3.66% WER | 55.9x | 2.59 GB |
-| de_de | `ggml.cohere-transcribe-2.0@q8_0` | 2.67% WER | 48.7x | 2.59 GB |
-| es_419 | `ggml.cohere-transcribe-2.0@q8_0` | 2.25% WER | 46.6x | 2.60 GB |
-| fr_fr | `ggml.cohere-transcribe-2.0@q8_0` | 3.31% WER | 39.8x | 2.57 GB |
-| pl_pl | `ggml.cohere-transcribe-2.0@q8_0` | 2.80% WER | 46.4x | 2.57 GB |
-| cmn_hans_cn | `mlx.qwen3-asr-1.7b@8bit` | 7.04% CER | 16.6x | 3.98 GB |
+| en_us | `mlx.cohere-transcribe-2.0@8bit` | 3.64% WER | 51.8x | 2.87 GB |
+| de_de | `ggml.cohere-transcribe-2.0@q4_k_m` | 2.65% WER | 48.9x | 1.64 GB |
+| es_419 | `ggml.cohere-transcribe-2.0@q4_k_m` | 2.23% WER | 45.2x | 1.64 GB |
+| fr_fr | `ggml.cohere-transcribe-2.0@q4_k_m` | 3.28% WER | 43.6x | 1.63 GB |
+| pl_pl | `mlx.cohere-transcribe-2.0@8bit` | 2.71% WER | 39.8x | 2.86 GB |
+| cmn_hans_cn | `ggml.cohere-transcribe-2.0@q8_0` | 6.83% CER | 53.1x | 2.59 GB |
 | librispeech-test-clean | `ggml.granite-speech-4.1-2b-nar@q8_0` | 1.42% WER | 33.3x | 2.88 GB |
 | librispeech-test-other | `ggml.granite-speech-4.1-2b@q8_0` | 2.84% WER | 12.0x | 2.87 GB |
 
-8 corpora, 4 different models on top. `ggml.cohere-transcribe-2.0@q8_0` takes
-5, and the remaining 3 go to 3 other rows. Both English corpora are read
+8 corpora, 5 different models on top. `ggml.cohere-transcribe-2.0@q4_k_m` takes
+3, and the remaining 5 go to 4 other rows. Both English corpora are read
 speech, and `ggml.granite-speech-4.1-2b-nar@q8_0` is first on
-librispeech-test-clean and 27th of 43 on en_us - which is a fact about how
+librispeech-test-clean and 33rd of 49 on en_us - which is a fact about how
 alike a model's training data and a test set are, not a tie-break. That spread
 is why all of them are published instead of a recommendation.
 
@@ -143,11 +143,6 @@ a table is a model that was not run, not one that lost:
 | `fluid.nemotron-unified@stream-1120` | not run | en_us, de_de, es_419, fr_fr, pl_pl, librispeech-test-clean, librispeech-test-other |
 | `fluid.nemotron-unified@stream-2080` | not run | en_us, de_de, es_419, fr_fr, pl_pl, librispeech-test-clean, librispeech-test-other |
 | `fluid.nemotron-unified@stream-560` | not run | en_us, de_de, es_419, fr_fr, pl_pl, librispeech-test-clean, librispeech-test-other |
-| `ggml.cohere-transcribe-2.0-nano@q4_k_m` | not run | en_us, de_de, es_419, fr_fr, pl_pl, cmn_hans_cn, librispeech-test-clean, librispeech-test-other |
-| `ggml.cohere-transcribe-2.0-nano@q8_0` | not run | cmn_hans_cn |
-| `ggml.cohere-transcribe-2.0@q4_k_m` | not run | en_us, de_de, es_419, fr_fr, pl_pl, cmn_hans_cn, librispeech-test-clean, librispeech-test-other |
-| `ggml.cohere-transcribe-2.0@q8_0` | not run | cmn_hans_cn |
-| `ggml.gigaam-multilingual-v2-e2e-rnnt@q4_k_m` | not run | en_us, de_de, es_419, fr_fr, pl_pl, librispeech-test-clean, librispeech-test-other |
 | `ggml.granite-4.0-1b-speech@q4_k_m` | weights not downloaded | en_us, de_de, es_419, fr_fr, librispeech-test-clean, librispeech-test-other |
 | `ggml.granite-4.0-1b-speech@q8_0` | not run | de_de, es_419, fr_fr |
 | `ggml.granite-speech-4.1-2b-nar@q4_k_m` | weights not downloaded | en_us, de_de, es_419, fr_fr, librispeech-test-clean, librispeech-test-other |
@@ -156,7 +151,6 @@ a table is a model that was not run, not one that lost:
 | `ggml.granite-speech-4.1-2b-plus@q8_0` | not run | de_de, es_419, fr_fr |
 | `ggml.granite-speech-4.1-2b@q4_k_m` | weights not downloaded | en_us, de_de, es_419, fr_fr, librispeech-test-clean, librispeech-test-other |
 | `ggml.granite-speech-4.1-2b@q8_0` | not run | de_de, es_419, fr_fr |
-| `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | not run | en_us, de_de, es_419, fr_fr, pl_pl, librispeech-test-clean, librispeech-test-other |
 
 `fluid.nemotron-multilingual@1120`, `fluid.nemotron-multilingual@2240`,
 `fluid.nemotron-multilingual@560` are in no table. They report no language list

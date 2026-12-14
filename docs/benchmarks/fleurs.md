@@ -11,211 +11,241 @@ columns mean and what is missing from them.
 
 ## English (en_US)
 
-43 models, 647 rows, 1.8 h of audio, 14,465 reference words.
+49 models, 647 rows, 1.8 h of audio, 14,465 reference words.
 
 | # | Model | WER | CER | RTFx | Peak memory |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `ggml.cohere-transcribe-2.0@q8_0` | 3.66% | 1.65% | 55.9x | 2.59 GB |
-| 2 | `ggml.qwen3-asr-1.7b@q8_0` | 3.74% | 1.61% | 15.7x | 2.59 GB |
-| 3 | `mlx.qwen3-asr-1.7b@8bit` | 3.84% | 1.65% | 14.2x | 3.98 GB |
-| 4 | `mlx.qwen3-asr-1.7b@4bit` | 4.02% | 1.73% | 20.4x | 3.12 GB |
-| 5 | `ggml.qwen3-asr-1.7b@q4_k_m` | 4.29% | 1.88% | 21.0x | 1.72 GB |
-| 6 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 4.66% | 2.10% | 133.9x | 728 MB |
-| 7 | `ggml.qwen3-asr-0.6b@q8_0` | 4.87% | 2.21% | 35.9x | 1.25 GB |
-| 8 | `fluid.parakeet-unified@fp16` | 4.90% | 2.36% | 192.3x | 1.28 GB |
-| 9 | `fluid.parakeet-unified@int8` | 4.90% | 2.37% | 198.8x | 704 MB |
-| 10 | `ggml.canary-1b-v2@q8_0` | 4.92% | 2.04% | 53.3x | 1.34 GB |
-| 11 | `ggml.parakeet-unified-en-0.6b@q8_0` | 4.92% | 2.36% | 103.9x | 937 MB |
-| 12 | `mlx.whisper-large-v3-turbo` | 4.95% | 2.12% | 11.7x | 3.59 GB |
-| 13 | `ggml.whisper-large-v3-turbo@q8_0` | 4.97% | 2.14% | 13.3x | 1.06 GB |
-| 14 | `ggml.canary-1b-v2@q4_k_m` | 5.04% | 2.12% | 60.2x | 934 MB |
-| 15 | `fluid.parakeet-unified@stream-2080` | 5.07% | 2.26% | 67.7x | 670 MB |
-| 16 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 5.18% | 2.04% | 100.2x | 1.05 GB |
-| 17 | `ggml.whisper-large-v3-turbo@q4_k_m` | 5.21% | 2.22% | 13.5x | 704 MB |
-| 18 | `fluid.nemotron-unified@fp16` | 5.36% | 2.35% | 164.7x | 1.30 GB |
-| 19 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 5.36% | 2.33% | 96.2x | 980 MB |
-| 20 | `fluid.nemotron-unified@int8` | 5.39% | 2.35% | 168.7x | 709 MB |
-| 21 | `fluid.parakeet-unified@stream-1120` | 5.40% | 2.35% | 39.6x | 666 MB |
-| 22 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 5.42% | 2.35% | 93.7x | 1.01 GB |
-| 23 | `mlx.parakeet-tdt-0.6b-v3` | 5.43% | 2.34% | 160.1x | 3.93 GB |
-| 24 | `ggml.qwen3-asr-0.6b@q4_k_m` | 5.48% | 2.49% | 43.2x | 985 MB |
-| 25 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 5.52% | 2.38% | 94.9x | 750 MB |
-| 26 | `ggml.granite-speech-4.1-2b-plus@q8_0` | 5.64% | 2.92% | 13.2x | 2.65 GB |
-| 27 | `ggml.granite-speech-4.1-2b-nar@q8_0` | 5.65% | 2.91% | 35.1x | 2.87 GB |
-| 28 | `fluid.parakeet-v3@int8` | 5.94% | 2.80% | 182.2x | 561 MB |
-| 29 | `ggml.granite-speech-4.1-2b@q8_0` | 5.98% | 3.38% | 14.1x | 2.83 GB |
-| 30 | `fluid.canary-1b-v2@int4` | 6.39% | 2.89% | 8.1x | 340 MB |
-| 31 | `fluid.parakeet-unified@stream-640` | 6.80% | 3.25% | 38.1x | 663 MB |
-| 32 | `ggml.granite-4.0-1b-speech@q8_0` | 6.87% | 4.11% | 14.3x | 2.83 GB |
-| 33 | `fluid.parakeet-unified@stream-320` | 7.24% | 3.50% | 12.2x | 661 MB |
-| 34 | `apple.transcriber` on macOS 27.2.0 | 8.00% | 3.58% | 65.7x | 18 MB |
-| 35 | `apple.transcriber` on macOS 26.7.0 | 8.03% | 3.59% | 58.4x | 22 MB |
-| 36 | `apple.transcriber` on macOS 27.0.1 | 8.03% | 3.59% | 64.5x | 22 MB |
-| 37 | `mlx.parakeet-tdt_ctc-110m` | 8.86% | 5.03% | 295.0x | 1.01 GB |
-| 38 | `fluid.parakeet-v3@int4` | 9.27% | 4.87% | 181.6x | 415 MB |
-| 39 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 10.37% | 5.83% | 51.2x | 1.04 GB |
-| 40 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 10.94% | 6.29% | 51.6x | 799 MB |
-| 41 | `apple.dictation` on macOS 27.2.0 | 12.72% | 5.76% | 33.2x | 22 MB |
-| 42 | `apple.dictation` on macOS 27.0.1 | 12.86% | 5.86% | 33.1x | 19 MB |
-| 43 | `apple.dictation` on macOS 26.7.0 | 13.08% | 5.94% | 34.7x | 22 MB |
+| 1 | `mlx.cohere-transcribe-2.0@8bit` | 3.64% | 1.65% | 51.8x | 2.87 GB |
+| 2 | `ggml.cohere-transcribe-2.0@q8_0` | 3.66% | 1.65% | 55.9x | 2.59 GB |
+| 3 | `ggml.cohere-transcribe-2.0@q4_k_m` | 3.70% | 1.65% | 57.5x | 1.64 GB |
+| 4 | `ggml.qwen3-asr-1.7b@q8_0` | 3.74% | 1.61% | 15.7x | 2.59 GB |
+| 5 | `mlx.qwen3-asr-1.7b@8bit` | 3.85% | 1.63% | 15.4x | 4.00 GB |
+| 6 | `mlx.qwen3-asr-1.7b@4bit` | 4.00% | 1.71% | 20.5x | 3.14 GB |
+| 7 | `ggml.qwen3-asr-1.7b@q4_k_m` | 4.29% | 1.88% | 21.0x | 1.72 GB |
+| 8 | `mlx.cohere-transcribe-2.0-nano@8bit` | 4.63% | 2.10% | 133.7x | 836 MB |
+| 9 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 4.66% | 2.10% | 133.9x | 728 MB |
+| 10 | `ggml.cohere-transcribe-2.0-nano@q4_k_m` | 4.70% | 2.13% | 145.6x | 532 MB |
+| 11 | `ggml.qwen3-asr-0.6b@q8_0` | 4.87% | 2.21% | 35.9x | 1.25 GB |
+| 12 | `mlx.whisper-large-v3-turbo` | 4.89% | 2.10% | 25.1x | 2.48 GB |
+| 13 | `fluid.parakeet-unified@fp16` | 4.90% | 2.36% | 192.3x | 1.28 GB |
+| 14 | `fluid.parakeet-unified@int8` | 4.90% | 2.37% | 198.8x | 704 MB |
+| 15 | `ggml.canary-1b-v2@q8_0` | 4.92% | 2.04% | 53.3x | 1.34 GB |
+| 16 | `ggml.parakeet-unified-en-0.6b@q8_0` | 4.92% | 2.36% | 103.9x | 937 MB |
+| 17 | `ggml.whisper-large-v3-turbo@q8_0` | 4.97% | 2.14% | 13.3x | 1.06 GB |
+| 18 | `ggml.canary-1b-v2@q4_k_m` | 5.04% | 2.12% | 60.2x | 934 MB |
+| 19 | `fluid.parakeet-unified@stream-2080` | 5.07% | 2.26% | 67.7x | 670 MB |
+| 20 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 5.18% | 2.04% | 100.2x | 1.05 GB |
+| 21 | `ggml.whisper-large-v3-turbo@q4_k_m` | 5.21% | 2.22% | 13.5x | 704 MB |
+| 22 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q4_k_m` | 5.26% | 2.10% | 91.6x | 687 MB |
+| 23 | `fluid.nemotron-unified@fp16` | 5.36% | 2.35% | 164.7x | 1.30 GB |
+| 24 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 5.36% | 2.30% | 93.1x | 725 MB |
+| 25 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 5.36% | 2.33% | 96.2x | 980 MB |
+| 26 | `fluid.nemotron-unified@int8` | 5.39% | 2.35% | 168.7x | 709 MB |
+| 27 | `fluid.parakeet-unified@stream-1120` | 5.40% | 2.35% | 39.6x | 666 MB |
+| 28 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 5.42% | 2.35% | 93.7x | 1.01 GB |
+| 29 | `mlx.parakeet-tdt-0.6b-v3` | 5.42% | 2.33% | 147.5x | 3.94 GB |
+| 30 | `ggml.qwen3-asr-0.6b@q4_k_m` | 5.48% | 2.49% | 43.2x | 985 MB |
+| 31 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 5.52% | 2.38% | 94.9x | 750 MB |
+| 32 | `ggml.granite-speech-4.1-2b-plus@q8_0` | 5.64% | 2.92% | 13.2x | 2.65 GB |
+| 33 | `ggml.granite-speech-4.1-2b-nar@q8_0` | 5.65% | 2.91% | 35.1x | 2.87 GB |
+| 34 | `fluid.parakeet-v3@int8` | 5.94% | 2.80% | 182.2x | 561 MB |
+| 35 | `ggml.granite-speech-4.1-2b@q8_0` | 5.98% | 3.38% | 14.1x | 2.83 GB |
+| 36 | `fluid.canary-1b-v2@int4` | 6.39% | 2.89% | 8.1x | 340 MB |
+| 37 | `fluid.parakeet-unified@stream-640` | 6.80% | 3.25% | 38.1x | 663 MB |
+| 38 | `ggml.granite-4.0-1b-speech@q8_0` | 6.87% | 4.11% | 14.3x | 2.83 GB |
+| 39 | `fluid.parakeet-unified@stream-320` | 7.24% | 3.50% | 12.2x | 661 MB |
+| 40 | `apple.transcriber` on macOS 27.2.0 | 8.00% | 3.58% | 65.7x | 18 MB |
+| 41 | `apple.transcriber` on macOS 26.7.0 | 8.03% | 3.59% | 58.4x | 22 MB |
+| 42 | `apple.transcriber` on macOS 27.0.1 | 8.03% | 3.59% | 64.5x | 22 MB |
+| 43 | `mlx.parakeet-tdt_ctc-110m` | 8.86% | 5.05% | 262.5x | 998 MB |
+| 44 | `fluid.parakeet-v3@int4` | 9.27% | 4.87% | 181.6x | 415 MB |
+| 45 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 10.37% | 5.83% | 51.2x | 1.04 GB |
+| 46 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 10.94% | 6.29% | 51.6x | 799 MB |
+| 47 | `apple.dictation` on macOS 27.2.0 | 12.72% | 5.76% | 33.2x | 22 MB |
+| 48 | `apple.dictation` on macOS 27.0.1 | 12.86% | 5.86% | 33.1x | 19 MB |
+| 49 | `apple.dictation` on macOS 26.7.0 | 13.08% | 5.94% | 34.7x | 22 MB |
 
 ## German (de_DE)
 
-30 models, 862 rows, 3.2 h of audio, 18,703 reference words.
+36 models, 862 rows, 3.2 h of audio, 18,703 reference words.
 
 2 rows could not be scored in one cell or another and were left out of that
 cell's totals.
 
 | # | Model | WER | CER | RTFx | Peak memory |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `ggml.cohere-transcribe-2.0@q8_0` | 2.67% | 0.89% | 48.7x | 2.59 GB |
-| 2 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 3.85% | 1.21% | 98.2x | 1.09 GB |
-| 3 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 3.99% | 1.42% | 119.7x | 730 MB |
-| 4 | `ggml.qwen3-asr-1.7b@q8_0` | 4.05% | 1.23% | 15.0x | 2.59 GB |
-| 5 | `mlx.qwen3-asr-1.7b@8bit` | 4.23% | 1.33% | 13.3x | 4.15 GB |
-| 6 | `ggml.canary-1b-v2@q8_0` | 4.41% | 1.42% | 56.6x | 1.39 GB |
-| 7 | `ggml.canary-1b-v2@q4_k_m` | 4.59% | 1.38% | 63.6x | 988 MB |
-| 8 | `mlx.whisper-large-v3-turbo` | 4.61% | 1.52% | 13.0x | 3.60 GB |
-| 9 | `ggml.qwen3-asr-1.7b@q4_k_m` | 5.03% | 1.52% | 19.4x | 1.73 GB |
-| 10 | `ggml.whisper-large-v3-turbo@q8_0` | 5.07% | 1.88% | 16.4x | 1.06 GB |
-| 11 | `mlx.qwen3-asr-1.7b@4bit` | 5.07% | 1.54% | 18.3x | 3.28 GB |
-| 12 | `mlx.parakeet-tdt-0.6b-v3` | 5.13% | 1.50% | 167.5x | 3.94 GB |
-| 13 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 5.14% | 1.54% | 98.4x | 761 MB |
-| 14 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 5.15% | 1.50% | 97.9x | 1.01 GB |
-| 15 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 5.28% | 1.94% | 101.4x | 980 MB |
-| 16 | `ggml.whisper-large-v3-turbo@q4_k_m` | 5.29% | 2.08% | 16.1x | 710 MB |
-| 17 | `fluid.nemotron-unified@fp16` | 5.41% | 2.06% | 176.6x | 1.30 GB |
-| 18 | `fluid.nemotron-unified@int8` | 5.47% | 2.14% | 181.7x | 710 MB |
-| 19 | `fluid.parakeet-v3@int8` | 5.56% | 1.69% | 187.8x | 572 MB |
-| 20 | `apple.transcriber` on macOS 27.0.1 | 6.51% | 2.15% | 91.1x | 24 MB |
-| 21 | `apple.transcriber` on macOS 27.2.0 | 6.51% | 2.15% | 89.9x | 23 MB |
-| 22 | `ggml.qwen3-asr-0.6b@q8_0` | 6.65% | 2.27% | 33.5x | 1.25 GB |
-| 23 | `fluid.canary-1b-v2@int4` | 6.93% | 2.98% | 8.3x | 319 MB |
-| 24 | `ggml.qwen3-asr-0.6b@q4_k_m` | 8.12% | 2.83% | 39.7x | 991 MB |
-| 25 | `fluid.parakeet-v3@int4` | 9.85% | 3.14% | 180.3x | 427 MB |
-| 26 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 10.31% | 4.91% | 55.6x | 1.07 GB |
-| 27 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 11.08% | 5.05% | 54.4x | 809 MB |
-| 28 | `apple.dictation` on macOS 27.0.1 | 13.03% | 3.91% | 46.1x | 24 MB |
-| 29 | `apple.dictation` on macOS 27.2.0 | 13.13% | 3.94% | 38.4x | 22 MB |
-| 30 | `apple.dictation` on macOS 26.7.0 | 13.20% | 4.07% | 47.4x | 21 MB |
+| 1 | `ggml.cohere-transcribe-2.0@q4_k_m` | 2.65% | 0.88% | 48.9x | 1.64 GB |
+| 2 | `mlx.cohere-transcribe-2.0@8bit` | 2.65% | 0.89% | 49.3x | 3.00 GB |
+| 3 | `ggml.cohere-transcribe-2.0@q8_0` | 2.67% | 0.89% | 48.7x | 2.59 GB |
+| 4 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 3.85% | 1.21% | 98.2x | 1.09 GB |
+| 5 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q4_k_m` | 3.87% | 1.20% | 95.4x | 699 MB |
+| 6 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 3.99% | 1.42% | 119.7x | 730 MB |
+| 7 | `mlx.cohere-transcribe-2.0-nano@8bit` | 4.04% | 1.44% | 125.3x | 945 MB |
+| 8 | `ggml.cohere-transcribe-2.0-nano@q4_k_m` | 4.05% | 1.40% | 124.8x | 533 MB |
+| 9 | `ggml.qwen3-asr-1.7b@q8_0` | 4.05% | 1.23% | 15.0x | 2.59 GB |
+| 10 | `mlx.qwen3-asr-1.7b@8bit` | 4.12% | 1.25% | 13.1x | 4.15 GB |
+| 11 | `ggml.canary-1b-v2@q8_0` | 4.41% | 1.42% | 56.6x | 1.39 GB |
+| 12 | `mlx.whisper-large-v3-turbo` | 4.45% | 1.35% | 27.2x | 2.52 GB |
+| 13 | `ggml.canary-1b-v2@q4_k_m` | 4.59% | 1.38% | 63.6x | 988 MB |
+| 14 | `ggml.qwen3-asr-1.7b@q4_k_m` | 5.03% | 1.52% | 19.4x | 1.73 GB |
+| 15 | `ggml.whisper-large-v3-turbo@q8_0` | 5.07% | 1.88% | 16.4x | 1.06 GB |
+| 16 | `mlx.parakeet-tdt-0.6b-v3` | 5.12% | 1.50% | 158.6x | 3.94 GB |
+| 17 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 5.14% | 1.54% | 98.4x | 761 MB |
+| 18 | `mlx.qwen3-asr-1.7b@4bit` | 5.14% | 1.57% | 19.0x | 3.28 GB |
+| 19 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 5.15% | 1.50% | 97.9x | 1.01 GB |
+| 20 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 5.28% | 1.94% | 101.4x | 980 MB |
+| 21 | `ggml.whisper-large-v3-turbo@q4_k_m` | 5.29% | 2.08% | 16.1x | 710 MB |
+| 22 | `fluid.nemotron-unified@fp16` | 5.41% | 2.06% | 176.6x | 1.30 GB |
+| 23 | `fluid.nemotron-unified@int8` | 5.47% | 2.14% | 181.7x | 710 MB |
+| 24 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 5.48% | 2.00% | 95.5x | 728 MB |
+| 25 | `fluid.parakeet-v3@int8` | 5.56% | 1.69% | 187.8x | 572 MB |
+| 26 | `apple.transcriber` on macOS 27.0.1 | 6.51% | 2.15% | 91.1x | 24 MB |
+| 27 | `apple.transcriber` on macOS 27.2.0 | 6.51% | 2.15% | 89.9x | 23 MB |
+| 28 | `ggml.qwen3-asr-0.6b@q8_0` | 6.65% | 2.27% | 33.5x | 1.25 GB |
+| 29 | `fluid.canary-1b-v2@int4` | 6.93% | 2.98% | 8.3x | 319 MB |
+| 30 | `ggml.qwen3-asr-0.6b@q4_k_m` | 8.12% | 2.83% | 39.7x | 991 MB |
+| 31 | `fluid.parakeet-v3@int4` | 9.85% | 3.14% | 180.3x | 427 MB |
+| 32 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 10.31% | 4.91% | 55.6x | 1.07 GB |
+| 33 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 11.08% | 5.05% | 54.4x | 809 MB |
+| 34 | `apple.dictation` on macOS 27.0.1 | 13.03% | 3.91% | 46.1x | 24 MB |
+| 35 | `apple.dictation` on macOS 27.2.0 | 13.13% | 3.94% | 38.4x | 22 MB |
+| 36 | `apple.dictation` on macOS 26.7.0 | 13.20% | 4.07% | 47.4x | 21 MB |
 
 ## Spanish (es_419, Latin America)
 
-30 models, 908 rows, 3.1 h of audio, 23,314 reference words.
+36 models, 908 rows, 3.1 h of audio, 23,314 reference words.
 
 2 rows could not be scored in one cell or another and were left out of that
 cell's totals.
 
 | # | Model | WER | CER | RTFx | Peak memory |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `ggml.cohere-transcribe-2.0@q8_0` | 2.25% | 0.89% | 46.6x | 2.60 GB |
-| 2 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 2.91% | 1.11% | 116.2x | 753 MB |
-| 3 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 2.92% | 1.15% | 97.2x | 1.06 GB |
-| 4 | `mlx.qwen3-asr-1.7b@8bit` | 2.99% | 1.15% | 11.9x | 3.98 GB |
-| 5 | `ggml.qwen3-asr-1.7b@q8_0` | 3.05% | 1.13% | 14.5x | 2.59 GB |
-| 6 | `ggml.canary-1b-v2@q8_0` | 3.08% | 1.15% | 55.7x | 1.35 GB |
-| 7 | `ggml.canary-1b-v2@q4_k_m` | 3.09% | 1.18% | 62.8x | 939 MB |
-| 8 | `mlx.whisper-large-v3-turbo` | 3.12% | 1.15% | 12.3x | 3.59 GB |
-| 9 | `ggml.whisper-large-v3-turbo@q8_0` | 3.15% | 1.17% | 15.9x | 1.06 GB |
-| 10 | `ggml.whisper-large-v3-turbo@q4_k_m` | 3.24% | 1.18% | 15.8x | 705 MB |
-| 11 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 3.38% | 1.21% | 84.1x | 986 MB |
-| 12 | `ggml.qwen3-asr-1.7b@q4_k_m` | 3.45% | 1.29% | 19.0x | 1.72 GB |
-| 13 | `mlx.qwen3-asr-1.7b@4bit` | 3.47% | 1.29% | 17.5x | 3.12 GB |
-| 14 | `fluid.nemotron-unified@fp16` | 3.53% | 1.27% | 177.8x | 1.30 GB |
-| 15 | `fluid.nemotron-unified@int8` | 3.53% | 1.30% | 182.6x | 708 MB |
-| 16 | `mlx.parakeet-tdt-0.6b-v3` | 3.61% | 1.39% | 166.2x | 3.94 GB |
-| 17 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 3.72% | 1.45% | 100.9x | 1.01 GB |
-| 18 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 3.77% | 1.47% | 97.8x | 758 MB |
-| 19 | `apple.transcriber` on macOS 27.0.1 | 4.54% | 1.74% | 88.4x | 19 MB |
-| 20 | `apple.transcriber` on macOS 27.2.0 | 4.55% | 1.74% | 87.4x | 20 MB |
-| 21 | `fluid.parakeet-v3@int8` | 4.68% | 2.00% | 187.9x | 567 MB |
-| 22 | `ggml.qwen3-asr-0.6b@q8_0` | 4.75% | 1.69% | 32.7x | 1.25 GB |
-| 23 | `ggml.qwen3-asr-0.6b@q4_k_m` | 5.37% | 1.89% | 39.3x | 990 MB |
-| 24 | `fluid.parakeet-v3@int4` | 5.45% | 2.14% | 188.5x | 426 MB |
-| 25 | `fluid.canary-1b-v2@int4` | 6.04% | 3.33% | 8.1x | 441 MB |
-| 26 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 6.28% | 3.54% | 53.1x | 1.06 GB |
-| 27 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 6.60% | 3.62% | 52.5x | 799 MB |
-| 28 | `apple.dictation` on macOS 26.7.0 | 6.93% | 2.46% | 51.0x | 19 MB |
-| 29 | `apple.dictation` on macOS 27.0.1 | 7.44% | 2.55% | 47.1x | 21 MB |
-| 30 | `apple.dictation` on macOS 27.2.0 | 7.51% | 2.59% | 46.7x | 18 MB |
+| 1 | `ggml.cohere-transcribe-2.0@q4_k_m` | 2.23% | 0.89% | 45.2x | 1.64 GB |
+| 2 | `ggml.cohere-transcribe-2.0@q8_0` | 2.25% | 0.89% | 46.6x | 2.60 GB |
+| 3 | `mlx.cohere-transcribe-2.0@8bit` | 2.26% | 0.88% | 47.4x | 2.89 GB |
+| 4 | `ggml.cohere-transcribe-2.0-nano@q4_k_m` | 2.88% | 1.09% | 123.8x | 558 MB |
+| 5 | `mlx.cohere-transcribe-2.0-nano@8bit` | 2.90% | 1.11% | 120.9x | 834 MB |
+| 6 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 2.91% | 1.11% | 116.2x | 753 MB |
+| 7 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 2.92% | 1.15% | 97.2x | 1.06 GB |
+| 8 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q4_k_m` | 2.93% | 1.12% | 96.0x | 697 MB |
+| 9 | `mlx.qwen3-asr-1.7b@8bit` | 2.99% | 1.13% | 12.7x | 4.00 GB |
+| 10 | `ggml.qwen3-asr-1.7b@q8_0` | 3.05% | 1.13% | 14.5x | 2.59 GB |
+| 11 | `ggml.canary-1b-v2@q8_0` | 3.08% | 1.15% | 55.7x | 1.35 GB |
+| 12 | `ggml.canary-1b-v2@q4_k_m` | 3.09% | 1.18% | 62.8x | 939 MB |
+| 13 | `mlx.whisper-large-v3-turbo` | 3.11% | 1.13% | 27.1x | 2.52 GB |
+| 14 | `ggml.whisper-large-v3-turbo@q8_0` | 3.15% | 1.17% | 15.9x | 1.06 GB |
+| 15 | `ggml.whisper-large-v3-turbo@q4_k_m` | 3.24% | 1.18% | 15.8x | 705 MB |
+| 16 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 3.38% | 1.21% | 84.1x | 986 MB |
+| 17 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 3.39% | 1.20% | 93.4x | 732 MB |
+| 18 | `ggml.qwen3-asr-1.7b@q4_k_m` | 3.45% | 1.29% | 19.0x | 1.72 GB |
+| 19 | `mlx.qwen3-asr-1.7b@4bit` | 3.49% | 1.27% | 18.3x | 3.14 GB |
+| 20 | `fluid.nemotron-unified@fp16` | 3.53% | 1.27% | 177.8x | 1.30 GB |
+| 21 | `fluid.nemotron-unified@int8` | 3.53% | 1.30% | 182.6x | 708 MB |
+| 22 | `mlx.parakeet-tdt-0.6b-v3` | 3.60% | 1.39% | 156.4x | 3.93 GB |
+| 23 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 3.72% | 1.45% | 100.9x | 1.01 GB |
+| 24 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 3.77% | 1.47% | 97.8x | 758 MB |
+| 25 | `apple.transcriber` on macOS 27.0.1 | 4.54% | 1.74% | 88.4x | 19 MB |
+| 26 | `apple.transcriber` on macOS 27.2.0 | 4.55% | 1.74% | 87.4x | 20 MB |
+| 27 | `fluid.parakeet-v3@int8` | 4.68% | 2.00% | 187.9x | 567 MB |
+| 28 | `ggml.qwen3-asr-0.6b@q8_0` | 4.75% | 1.69% | 32.7x | 1.25 GB |
+| 29 | `ggml.qwen3-asr-0.6b@q4_k_m` | 5.37% | 1.89% | 39.3x | 990 MB |
+| 30 | `fluid.parakeet-v3@int4` | 5.45% | 2.14% | 188.5x | 426 MB |
+| 31 | `fluid.canary-1b-v2@int4` | 6.04% | 3.33% | 8.1x | 441 MB |
+| 32 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 6.28% | 3.54% | 53.1x | 1.06 GB |
+| 33 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 6.60% | 3.62% | 52.5x | 799 MB |
+| 34 | `apple.dictation` on macOS 26.7.0 | 6.93% | 2.46% | 51.0x | 19 MB |
+| 35 | `apple.dictation` on macOS 27.0.1 | 7.44% | 2.55% | 47.1x | 21 MB |
+| 36 | `apple.dictation` on macOS 27.2.0 | 7.51% | 2.59% | 46.7x | 18 MB |
 
 ## French (fr_FR)
 
-30 models, 676 rows, 2.0 h of audio, 17,075 reference words.
+36 models, 676 rows, 2.0 h of audio, 17,075 reference words.
 
 5 rows could not be scored in one cell or another and were left out of that
 cell's totals.
 
 | # | Model | WER | CER | RTFx | Peak memory |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `ggml.cohere-transcribe-2.0@q8_0` | 3.31% | 1.23% | 39.8x | 2.57 GB |
-| 2 | `mlx.qwen3-asr-1.7b@8bit` | 4.52% | 1.71% | 10.1x | 4.10 GB |
-| 3 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 4.57% | 1.55% | 95.3x | 1.05 GB |
-| 4 | `ggml.qwen3-asr-1.7b@q8_0` | 4.58% | 1.74% | 12.6x | 2.59 GB |
-| 5 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 5.01% | 1.87% | 103.6x | 727 MB |
-| 6 | `mlx.qwen3-asr-1.7b@4bit` | 5.31% | 2.00% | 14.5x | 3.25 GB |
-| 7 | `ggml.canary-1b-v2@q8_0` | 5.32% | 2.08% | 49.4x | 1.33 GB |
-| 8 | `ggml.canary-1b-v2@q4_k_m` | 5.41% | 1.96% | 55.8x | 927 MB |
-| 9 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 5.51% | 2.00% | 90.9x | 999 MB |
-| 10 | `mlx.parakeet-tdt-0.6b-v3` | 5.52% | 1.97% | 147.8x | 3.94 GB |
-| 11 | `ggml.qwen3-asr-1.7b@q4_k_m` | 5.57% | 2.12% | 16.7x | 1.72 GB |
-| 12 | `mlx.whisper-large-v3-turbo` | 5.77% | 1.96% | 10.2x | 3.59 GB |
-| 13 | `ggml.whisper-large-v3-turbo@q8_0` | 5.79% | 1.98% | 13.2x | 1.06 GB |
-| 14 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 5.95% | 2.19% | 89.4x | 749 MB |
-| 15 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 6.24% | 2.63% | 90.9x | 975 MB |
-| 16 | `ggml.whisper-large-v3-turbo@q4_k_m` | 6.35% | 2.26% | 13.7x | 705 MB |
-| 17 | `fluid.nemotron-unified@fp16` | 6.41% | 2.70% | 162.4x | 1.30 GB |
-| 18 | `fluid.parakeet-v3@int8` | 6.44% | 2.42% | 174.2x | 565 MB |
-| 19 | `fluid.nemotron-unified@int8` | 6.51% | 2.77% | 166.4x | 708 MB |
-| 20 | `apple.transcriber` on macOS 27.0.1 | 7.47% | 2.74% | 81.3x | 20 MB |
-| 21 | `apple.transcriber` on macOS 27.2.0 | 7.48% | 2.74% | 80.2x | 21 MB |
-| 22 | `ggml.qwen3-asr-0.6b@q8_0` | 8.13% | 3.57% | 27.2x | 1.25 GB |
-| 23 | `ggml.qwen3-asr-0.6b@q4_k_m` | 9.28% | 3.73% | 34.1x | 989 MB |
-| 24 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 11.29% | 5.13% | 49.2x | 1.03 GB |
-| 25 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 11.67% | 5.34% | 49.9x | 782 MB |
-| 26 | `fluid.parakeet-v3@int4` | 12.18% | 5.34% | 172.1x | 424 MB |
-| 27 | `apple.dictation` on macOS 26.6.2 | 16.39% | 6.36% | 34.3x | 17 MB |
-| 28 | `apple.dictation` on macOS 27.2.0 | 16.43% | 6.40% | 33.9x | 21 MB |
-| 29 | `apple.dictation` on macOS 27.0.0 | 16.50% | 6.45% | 34.5x | 22 MB |
-| 30 | `apple.dictation` on macOS 26.7.0 | 16.55% | 6.58% | 35.2x | 20 MB |
+| 1 | `ggml.cohere-transcribe-2.0@q4_k_m` | 3.28% | 1.20% | 43.6x | 1.63 GB |
+| 2 | `ggml.cohere-transcribe-2.0@q8_0` | 3.31% | 1.23% | 39.8x | 2.57 GB |
+| 3 | `mlx.cohere-transcribe-2.0@8bit` | 3.32% | 1.23% | 41.7x | 2.91 GB |
+| 4 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 4.57% | 1.55% | 95.3x | 1.05 GB |
+| 5 | `mlx.qwen3-asr-1.7b@8bit` | 4.57% | 1.73% | 10.4x | 4.11 GB |
+| 6 | `ggml.qwen3-asr-1.7b@q8_0` | 4.58% | 1.74% | 12.6x | 2.59 GB |
+| 7 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q4_k_m` | 4.66% | 1.53% | 93.0x | 685 MB |
+| 8 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 5.01% | 1.87% | 103.6x | 727 MB |
+| 9 | `mlx.cohere-transcribe-2.0-nano@8bit` | 5.01% | 1.87% | 103.6x | 858 MB |
+| 10 | `ggml.cohere-transcribe-2.0-nano@q4_k_m` | 5.03% | 1.86% | 109.8x | 532 MB |
+| 11 | `mlx.qwen3-asr-1.7b@4bit` | 5.22% | 1.99% | 15.7x | 3.25 GB |
+| 12 | `ggml.canary-1b-v2@q8_0` | 5.32% | 2.08% | 49.4x | 1.33 GB |
+| 13 | `ggml.canary-1b-v2@q4_k_m` | 5.41% | 1.96% | 55.8x | 927 MB |
+| 14 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 5.51% | 2.00% | 90.9x | 999 MB |
+| 15 | `mlx.parakeet-tdt-0.6b-v3` | 5.51% | 1.99% | 132.9x | 3.93 GB |
+| 16 | `ggml.qwen3-asr-1.7b@q4_k_m` | 5.57% | 2.12% | 16.7x | 1.72 GB |
+| 17 | `mlx.whisper-large-v3-turbo` | 5.76% | 1.94% | 22.5x | 2.51 GB |
+| 18 | `ggml.whisper-large-v3-turbo@q8_0` | 5.79% | 1.98% | 13.2x | 1.06 GB |
+| 19 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 5.95% | 2.19% | 89.4x | 749 MB |
+| 20 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 6.24% | 2.63% | 90.9x | 975 MB |
+| 21 | `ggml.whisper-large-v3-turbo@q4_k_m` | 6.35% | 2.26% | 13.7x | 705 MB |
+| 22 | `fluid.nemotron-unified@fp16` | 6.41% | 2.70% | 162.4x | 1.30 GB |
+| 23 | `fluid.parakeet-v3@int8` | 6.44% | 2.42% | 174.2x | 565 MB |
+| 24 | `fluid.nemotron-unified@int8` | 6.51% | 2.77% | 166.4x | 708 MB |
+| 25 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 6.75% | 2.97% | 90.1x | 722 MB |
+| 26 | `apple.transcriber` on macOS 27.0.1 | 7.47% | 2.74% | 81.3x | 20 MB |
+| 27 | `apple.transcriber` on macOS 27.2.0 | 7.48% | 2.74% | 80.2x | 21 MB |
+| 28 | `ggml.qwen3-asr-0.6b@q8_0` | 8.13% | 3.57% | 27.2x | 1.25 GB |
+| 29 | `ggml.qwen3-asr-0.6b@q4_k_m` | 9.28% | 3.73% | 34.1x | 989 MB |
+| 30 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 11.29% | 5.13% | 49.2x | 1.03 GB |
+| 31 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 11.67% | 5.34% | 49.9x | 782 MB |
+| 32 | `fluid.parakeet-v3@int4` | 12.18% | 5.34% | 172.1x | 424 MB |
+| 33 | `apple.dictation` on macOS 26.6.2 | 16.39% | 6.36% | 34.3x | 17 MB |
+| 34 | `apple.dictation` on macOS 27.2.0 | 16.43% | 6.40% | 33.9x | 21 MB |
+| 35 | `apple.dictation` on macOS 27.0.0 | 16.50% | 6.45% | 34.5x | 22 MB |
+| 36 | `apple.dictation` on macOS 26.7.0 | 16.55% | 6.58% | 35.2x | 20 MB |
 
 ## Polish (pl_PL)
 
-27 models, 758 rows, 2.1 h of audio, 14,380 reference words.
+33 models, 758 rows, 2.1 h of audio, 14,380 reference words.
 
 | # | Model | WER | CER | RTFx | Peak memory |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `ggml.cohere-transcribe-2.0@q8_0` | 2.80% | 1.13% | 46.4x | 2.57 GB |
-| 2 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 4.58% | 1.55% | 99.2x | 1.06 GB |
-| 3 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 5.76% | 2.00% | 102.7x | 713 MB |
-| 4 | `ggml.whisper-large-v3-turbo@q8_0` | 5.81% | 1.97% | 12.2x | 1.05 GB |
-| 5 | `mlx.whisper-large-v3-turbo` | 5.84% | 1.98% | 9.0x | 3.59 GB |
-| 6 | `ggml.whisper-large-v3-turbo@q4_k_m` | 6.04% | 2.04% | 12.2x | 704 MB |
-| 7 | `ggml.canary-1b-v2@q8_0` | 6.82% | 2.66% | 48.0x | 1.33 GB |
-| 8 | `ggml.canary-1b-v2@q4_k_m` | 7.18% | 2.80% | 54.2x | 920 MB |
-| 9 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 7.20% | 2.20% | 96.3x | 964 MB |
-| 10 | `fluid.nemotron-unified@fp16` | 7.23% | 2.21% | 155.0x | 1.29 GB |
-| 11 | `fluid.nemotron-unified@int8` | 7.33% | 2.28% | 161.6x | 706 MB |
-| 12 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 7.38% | 2.29% | 89.0x | 990 MB |
-| 13 | `mlx.parakeet-tdt-0.6b-v3` | 7.45% | 2.32% | 143.7x | 3.93 GB |
-| 14 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 7.58% | 2.28% | 84.9x | 742 MB |
-| 15 | `fluid.parakeet-v3@int8` | 7.75% | 2.46% | 168.8x | 556 MB |
-| 16 | `fluid.canary-1b-v2@int4` | 11.80% | 5.17% | 6.5x | 299 MB |
-| 17 | `ggml.qwen3-asr-1.7b@q8_0` | 12.19% | 4.30% | 10.5x | 2.58 GB |
-| 18 | `mlx.qwen3-asr-1.7b@8bit` | 12.43% | 4.49% | 8.7x | 3.93 GB |
-| 19 | `apple.dictation` on macOS 27.0.1 | 13.16% | 6.69% | 59.1x | 21 MB |
-| 20 | `apple.dictation` on macOS 27.2.0 | 13.22% | 6.68% | 59.0x | 20 MB |
-| 21 | `mlx.qwen3-asr-1.7b@4bit` | 15.50% | 5.62% | 13.1x | 2.98 GB |
-| 22 | `fluid.parakeet-v3@int4` | 16.46% | 5.28% | 167.0x | 411 MB |
-| 23 | `ggml.qwen3-asr-1.7b@q4_k_m` | 16.95% | 6.34% | 13.6x | 1.72 GB |
-| 24 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 17.78% | 7.11% | 49.0x | 1.03 GB |
-| 25 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 19.12% | 7.41% | 47.5x | 771 MB |
-| 26 | `ggml.qwen3-asr-0.6b@q8_0` | 24.83% | 9.05% | 23.8x | 1.25 GB |
-| 27 | `ggml.qwen3-asr-0.6b@q4_k_m` | 31.17% | 11.35% | 29.2x | 986 MB |
+| 1 | `mlx.cohere-transcribe-2.0@8bit` | 2.71% | 1.01% | 39.8x | 2.86 GB |
+| 2 | `ggml.cohere-transcribe-2.0@q8_0` | 2.80% | 1.13% | 46.4x | 2.57 GB |
+| 3 | `ggml.cohere-transcribe-2.0@q4_k_m` | 2.84% | 1.08% | 46.5x | 1.62 GB |
+| 4 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 4.58% | 1.55% | 99.2x | 1.06 GB |
+| 5 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q4_k_m` | 5.06% | 1.72% | 92.9x | 691 MB |
+| 6 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 5.76% | 2.00% | 102.7x | 713 MB |
+| 7 | `mlx.cohere-transcribe-2.0-nano@8bit` | 5.80% | 2.02% | 95.4x | 803 MB |
+| 8 | `mlx.whisper-large-v3-turbo` | 5.80% | 1.97% | 20.7x | 2.50 GB |
+| 9 | `ggml.whisper-large-v3-turbo@q8_0` | 5.81% | 1.97% | 12.2x | 1.05 GB |
+| 10 | `ggml.cohere-transcribe-2.0-nano@q4_k_m` | 5.92% | 2.03% | 96.2x | 520 MB |
+| 11 | `ggml.whisper-large-v3-turbo@q4_k_m` | 6.04% | 2.04% | 12.2x | 704 MB |
+| 12 | `ggml.canary-1b-v2@q8_0` | 6.82% | 2.66% | 48.0x | 1.33 GB |
+| 13 | `ggml.canary-1b-v2@q4_k_m` | 7.18% | 2.80% | 54.2x | 920 MB |
+| 14 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 7.20% | 2.20% | 96.3x | 964 MB |
+| 15 | `fluid.nemotron-unified@fp16` | 7.23% | 2.21% | 155.0x | 1.29 GB |
+| 16 | `fluid.nemotron-unified@int8` | 7.33% | 2.28% | 161.6x | 706 MB |
+| 17 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 7.38% | 2.29% | 89.0x | 990 MB |
+| 18 | `mlx.parakeet-tdt-0.6b-v3` | 7.41% | 2.31% | 138.0x | 3.93 GB |
+| 19 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 7.55% | 2.29% | 87.7x | 711 MB |
+| 20 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 7.58% | 2.28% | 84.9x | 742 MB |
+| 21 | `fluid.parakeet-v3@int8` | 7.75% | 2.46% | 168.8x | 556 MB |
+| 22 | `fluid.canary-1b-v2@int4` | 11.80% | 5.17% | 6.5x | 299 MB |
+| 23 | `ggml.qwen3-asr-1.7b@q8_0` | 12.19% | 4.30% | 10.5x | 2.58 GB |
+| 24 | `mlx.qwen3-asr-1.7b@8bit` | 12.55% | 4.48% | 9.3x | 3.95 GB |
+| 25 | `apple.dictation` on macOS 27.0.1 | 13.16% | 6.69% | 59.1x | 21 MB |
+| 26 | `apple.dictation` on macOS 27.2.0 | 13.22% | 6.68% | 59.0x | 20 MB |
+| 27 | `mlx.qwen3-asr-1.7b@4bit` | 15.42% | 5.66% | 13.0x | 2.98 GB |
+| 28 | `fluid.parakeet-v3@int4` | 16.46% | 5.28% | 167.0x | 411 MB |
+| 29 | `ggml.qwen3-asr-1.7b@q4_k_m` | 16.95% | 6.34% | 13.6x | 1.72 GB |
+| 30 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 17.78% | 7.11% | 49.0x | 1.03 GB |
+| 31 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 19.12% | 7.41% | 47.5x | 771 MB |
+| 32 | `ggml.qwen3-asr-0.6b@q8_0` | 24.83% | 9.05% | 23.8x | 1.25 GB |
+| 33 | `ggml.qwen3-asr-0.6b@q4_k_m` | 31.17% | 11.35% | 29.2x | 986 MB |
 
 ## Mandarin Chinese (cmn_hans_cn)
 
-16 models, 945 rows, 3.1 h of audio, 32,925 reference words.
+22 models, 945 rows, 3.1 h of audio, 32,925 reference words.
 
 Ranked by CER, the character error rate. The references put a space between
 every character while the models write natural text, so the
@@ -224,19 +254,25 @@ should be read into its ordering.
 
 | # | Model | WER | CER | RTFx | Peak memory |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `mlx.qwen3-asr-1.7b@8bit` | (99.72%) | 7.04% | 16.6x | 3.98 GB |
-| 2 | `ggml.qwen3-asr-1.7b@q8_0` | (99.76%) | 7.19% | 19.6x | 2.59 GB |
-| 3 | `ggml.qwen3-asr-0.6b@q4_k_m` | (99.74%) | 7.49% | 50.2x | 990 MB |
-| 4 | `ggml.qwen3-asr-1.7b@q4_k_m` | (99.78%) | 7.53% | 24.0x | 1.72 GB |
-| 5 | `ggml.qwen3-asr-0.6b@q8_0` | (99.73%) | 7.67% | 42.7x | 1.25 GB |
-| 6 | `mlx.qwen3-asr-1.7b@4bit` | (99.78%) | 7.92% | 22.8x | 3.12 GB |
-| 7 | `mlx.whisper-large-v3-turbo` | (99.94%) | 8.49% | 11.1x | 3.59 GB |
-| 8 | `ggml.whisper-large-v3-turbo@q8_0` | (99.94%) | 8.53% | 15.1x | 1.05 GB |
-| 9 | `ggml.whisper-large-v3-turbo@q4_k_m` | (99.94%) | 8.91% | 15.8x | 703 MB |
-| 10 | `apple.transcriber` on macOS 27.0.1 | (99.83%) | 8.99% | 64.3x | 20 MB |
-| 11 | `apple.transcriber` on macOS 27.2.0 | (99.83%) | 8.99% | 62.7x | 20 MB |
-| 12 | `apple.dictation` on macOS 27.2.0 | (99.98%) | 11.18% | 34.1x | 20 MB |
-| 13 | `apple.dictation` on macOS 26.7.0 | (99.99%) | 11.20% | 36.0x | 19 MB |
-| 14 | `apple.dictation` on macOS 27.0.1 | (99.99%) | 11.22% | 36.9x | 19 MB |
-| 15 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | (98.91%) | 18.83% | 60.3x | 1.05 GB |
-| 16 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | (98.89%) | 21.02% | 61.0x | 785 MB |
+| 1 | `ggml.cohere-transcribe-2.0@q8_0` | (99.70%) | 6.83% | 53.1x | 2.59 GB |
+| 2 | `mlx.cohere-transcribe-2.0@8bit` | (99.70%) | 6.84% | 44.3x | 2.89 GB |
+| 3 | `ggml.cohere-transcribe-2.0@q4_k_m` | (99.71%) | 6.88% | 46.0x | 1.64 GB |
+| 4 | `mlx.qwen3-asr-1.7b@8bit` | (99.71%) | 7.10% | 17.3x | 4.00 GB |
+| 5 | `ggml.qwen3-asr-1.7b@q8_0` | (99.76%) | 7.19% | 19.6x | 2.59 GB |
+| 6 | `ggml.qwen3-asr-0.6b@q4_k_m` | (99.74%) | 7.49% | 50.2x | 990 MB |
+| 7 | `ggml.qwen3-asr-1.7b@q4_k_m` | (99.78%) | 7.53% | 24.0x | 1.72 GB |
+| 8 | `ggml.qwen3-asr-0.6b@q8_0` | (99.73%) | 7.67% | 42.7x | 1.25 GB |
+| 9 | `mlx.qwen3-asr-1.7b@4bit` | (99.77%) | 7.87% | 24.0x | 3.14 GB |
+| 10 | `ggml.whisper-large-v3-turbo@q8_0` | (99.94%) | 8.53% | 15.1x | 1.05 GB |
+| 11 | `mlx.whisper-large-v3-turbo` | (99.94%) | 8.53% | 24.1x | 2.50 GB |
+| 12 | `mlx.cohere-transcribe-2.0-nano@8bit` | (99.87%) | 8.81% | 111.6x | 843 MB |
+| 13 | `ggml.cohere-transcribe-2.0-nano@q8_0` | (99.87%) | 8.84% | 123.3x | 753 MB |
+| 14 | `ggml.cohere-transcribe-2.0-nano@q4_k_m` | (99.88%) | 8.88% | 117.3x | 562 MB |
+| 15 | `ggml.whisper-large-v3-turbo@q4_k_m` | (99.94%) | 8.91% | 15.8x | 703 MB |
+| 16 | `apple.transcriber` on macOS 27.0.1 | (99.83%) | 8.99% | 64.3x | 20 MB |
+| 17 | `apple.transcriber` on macOS 27.2.0 | (99.83%) | 8.99% | 62.7x | 20 MB |
+| 18 | `apple.dictation` on macOS 27.2.0 | (99.98%) | 11.18% | 34.1x | 20 MB |
+| 19 | `apple.dictation` on macOS 26.7.0 | (99.99%) | 11.20% | 36.0x | 19 MB |
+| 20 | `apple.dictation` on macOS 27.0.1 | (99.99%) | 11.22% | 36.9x | 19 MB |
+| 21 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | (98.91%) | 18.83% | 60.3x | 1.05 GB |
+| 22 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | (98.89%) | 21.02% | 61.0x | 785 MB |
