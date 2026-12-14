@@ -131,7 +131,7 @@ stop, not "finish what you have".
 Sent unprompted, once, before any request is read.
 
 ```jsonl
-{"cache_mb":512,"event":"ready","helper":"0.2.1","mlx_audio":"0.2.2","mlx_swift":"0.33.1","types":["parakeet","whisper","qwen3_asr"]}
+{"cache_mb":512,"event":"ready","helper":"0.3.0","mlx_audio":"0.2.2","mlx_swift":"0.33.1","types":["cohere_asr","cohere_asr_v2","fireredasr2","nemotron_asr","parakeet","qwen3_asr","sensevoice","voxtral_realtime","whisper"]}
 ```
 
 `helper` is the version of the `speech` it ships with; the two are released

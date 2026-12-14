@@ -14,7 +14,7 @@
 // `helperVersionMatchesTheTool` fails when it differs from `kVersionNumber`.
 
 enum HelperVersion {
-    static let helper = "0.2.1"
+    static let helper = "0.3.0"
     static let mlxAudio = "0.2.2"
     static let mlxSwift = "0.33.1"
 }
