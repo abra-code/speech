@@ -36,7 +36,7 @@ property of the model and the speed as a property of this machine.
 | Memory | 25.77 GB |
 | macOS | 26.6.2 / 26.7.0 / 27.0.0 / 27.0.1 / 27.2.0 / 27.2.1 |
 | Measured | 2026-09-08 to 2026-12-14 |
-| Cells | 585 model-corpus pairs |
+| Cells | 597 model-corpus pairs |
 | `speech` | speech 0.2.1 |
 | Apple Speech | bundled with macOS 27.2.1 |
 | FluidAudio | 0.18.6 |
@@ -61,9 +61,9 @@ measurements.tsv holds every cell.
 | Corpus | Rows | Audio | Reference words | Models scored |
 | --- | --- | --- | --- | --- |
 | en_us | 647 | 1.8 h | 14,465 | 49 |
-| de_de | 862 | 3.2 h | 18,703 | 36 |
-| es_419 | 908 | 3.1 h | 23,314 | 36 |
-| fr_fr | 676 | 2.0 h | 17,075 | 36 |
+| de_de | 862 | 3.2 h | 18,703 | 40 |
+| es_419 | 908 | 3.1 h | 23,314 | 40 |
+| fr_fr | 676 | 2.0 h | 17,075 | 40 |
 | pl_pl | 758 | 2.1 h | 14,380 | 33 |
 | cmn_hans_cn | 945 | 3.1 h | 32,925 | 22 |
 | librispeech-test-clean | 2620 | 5.5 h | 52,576 | 48 |
@@ -144,13 +144,9 @@ a table is a model that was not run, not one that lost:
 | `fluid.nemotron-unified@stream-2080` | not run | en_us, de_de, es_419, fr_fr, pl_pl, librispeech-test-clean, librispeech-test-other |
 | `fluid.nemotron-unified@stream-560` | not run | en_us, de_de, es_419, fr_fr, pl_pl, librispeech-test-clean, librispeech-test-other |
 | `ggml.granite-4.0-1b-speech@q4_k_m` | weights not downloaded | en_us, de_de, es_419, fr_fr, librispeech-test-clean, librispeech-test-other |
-| `ggml.granite-4.0-1b-speech@q8_0` | not run | de_de, es_419, fr_fr |
 | `ggml.granite-speech-4.1-2b-nar@q4_k_m` | weights not downloaded | en_us, de_de, es_419, fr_fr, librispeech-test-clean, librispeech-test-other |
-| `ggml.granite-speech-4.1-2b-nar@q8_0` | not run | de_de, es_419, fr_fr |
 | `ggml.granite-speech-4.1-2b-plus@q4_k_m` | weights not downloaded | en_us, de_de, es_419, fr_fr, librispeech-test-clean, librispeech-test-other |
-| `ggml.granite-speech-4.1-2b-plus@q8_0` | not run | de_de, es_419, fr_fr |
 | `ggml.granite-speech-4.1-2b@q4_k_m` | weights not downloaded | en_us, de_de, es_419, fr_fr, librispeech-test-clean, librispeech-test-other |
-| `ggml.granite-speech-4.1-2b@q8_0` | not run | de_de, es_419, fr_fr |
 
 `fluid.nemotron-multilingual@1120`, `fluid.nemotron-multilingual@2240`,
 `fluid.nemotron-multilingual@560` are in no table. They report no language list

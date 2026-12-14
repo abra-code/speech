@@ -43,6 +43,9 @@ fluid.nemotron-multilingual@2240	librispeech-continuous-test-clean	26.6.2	en-US	
 fluid.nemotron-multilingual@2240	librispeech-continuous-test-clean	27.0.1	en-US	20	1.00	3.01	0.81	666993528	9.34	2.31	2.23	3.51	0.06	1	0	0	2026-10-21T22:54:26Z
 fluid.nemotron-multilingual@2240	librispeech-continuous-test-clean	27.2.1	en-US	20	1.00	3.01	0.81	654721792	10.58	2.31	2.23	3.51	0.06	1	0	0	2026-12-12T11:02:41Z
 fluid.nemotron-multilingual@560	librispeech-continuous-test-clean	27.2.1	en-US	20	1.00	2.95	0.79	645776152	9.49	1.20	1.40	2.65	0.03	0	0	0	2026-12-12T15:50:35Z
+fluid.nemotron-unified@stream-1120	librispeech-continuous-test-clean	27.2.1	en-US	20	1.00	1.83	0.74	670302880	0.16	1.77	1.33	3.32	0.03	0	0	0	2026-12-14T16:14:08Z
+fluid.nemotron-unified@stream-2080	librispeech-continuous-test-clean	27.2.1	en-US	20	1.00	2.02	0.94	674972320	0.17	2.15	2.21	3.40	0.04	0	0	0	2026-12-14T15:52:29Z
+fluid.nemotron-unified@stream-560	librispeech-continuous-test-clean	27.2.1	en-US	20	1.00	1.77	0.74	667828872	0.23	1.45	0.86	2.81	0.02	0	0	0	2026-12-14T16:35:46Z
 fluid.parakeet-unified@stream-1120	librispeech-continuous-test-clean	26.6.2	en-US	20	1.00	1.96	0.88	665371728	12.69	1.76	1.27	3.04	0.03	0	0	0	2026-09-13T14:07:53Z
 fluid.parakeet-unified@stream-1120	librispeech-continuous-test-clean	27.0.1	en-US	20	1.00	1.96	0.88	667386984	7.02	1.77	1.27	3.04	0.04	0	0	0	2026-10-22T01:45:25Z
 fluid.parakeet-unified@stream-1120	librispeech-continuous-test-clean	27.2.1	en-US	20	1.00	1.96	0.88	665010824	0.08	1.77	1.27	3.04	0.04	0	0	0	2026-12-12T14:35:30Z
@@ -65,6 +68,7 @@ ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m	librispeech-continuous-test-clean	26
 ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m	librispeech-continuous-test-clean	27.0.1	en-US	20	1.00	3.91	1.23	786154552	0.14	0.87	0.36	0.67	0.02	1	0	0	2026-10-23T12:09:08Z
 ggml.nemotron-3.5-asr-streaming-0.6b@q8_0	librispeech-continuous-test-clean	26.6.2	en-US	20	1.00	3.60	1.08	1035027920	0.50	0.91	34.40	54.32	0.08	1	0	0	2026-09-13T12:18:31Z
 ggml.nemotron-3.5-asr-streaming-0.6b@q8_0	librispeech-continuous-test-clean	27.0.1	en-US	20	1.00	3.60	1.08	1043301456	0.16	0.85	0.36	0.53	0.03	1	0	0	2026-10-23T12:30:47Z
+ggml.nemotron-labs-unified-asr-0.6b@q8_0	librispeech-continuous-test-clean	27.2.1	en-US	20	1.00	2.02	0.93	952944080	0.05	2.18	2.71	3.22	0.09	0	0	0	2026-12-14T15:30:50Z
 ggml.parakeet-unified-en-0.6b@q8_0	librispeech-continuous-test-clean	26.6.2	en-US	20	1.00	1.89	0.91	893961560	0.47	2.29	3.07	3.83	0.52	0	0	0	2026-09-13T15:13:25Z
 ggml.parakeet-unified-en-0.6b@q8_0	librispeech-continuous-test-clean	27.0.1	en-US	20	1.00	1.89	0.91	909706728	0.14	2.19	2.73	3.45	0.09	0	0	0	2026-10-23T12:52:41Z
 apple.dictation	fleurs-continuous-de_de	26.7.0	de-DE	20	1.00	21.00	11.95	26509960	0.05	2.78	2.37	4.84	0.31	43	0	0	2026-09-18T01:38:23Z
@@ -80,6 +84,7 @@ fluid.parakeet-v3@int4	fleurs-continuous-de_de	27.2.1	de-DE	20	1.00	15.05	7.04	4
 fluid.parakeet-v3@int8	fleurs-continuous-de_de	27.2.1	de-DE	20	1.00	6.13	2.48	545784504	0.09	13.14	13.78	18.26	0.11	0	0	0	2026-12-13T11:55:23Z
 ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m	fleurs-continuous-de_de	27.2.1	de-DE	20	1.00	15.47	8.16	794969168	0.05	2.65	0.53	1.65	0.03	0	0	0	2026-12-14T09:23:21Z
 ggml.nemotron-3.5-asr-streaming-0.6b@q8_0	fleurs-continuous-de_de	27.2.1	de-DE	20	1.00	15.43	8.64	1050756176	0.06	2.60	0.54	2.35	0.03	7	0	0	2026-12-13T12:19:33Z
+ggml.nemotron-labs-unified-asr-0.6b@q8_0	fleurs-continuous-de_de	27.2.1	de-DE	20	1.00	6.86	2.83	950961640	0.05	4.24	2.61	4.28	0.09	0	0	0	2026-12-14T14:24:00Z
 apple.dictation	fleurs-continuous-es_419	26.7.0	es-419	20	1.00	18.43	12.97	22856328	0.06	2.07	2.27	2.52	0.36	96	0	0	2026-09-18T05:07:07Z
 apple.dictation	fleurs-continuous-es_419	27.0.0	es-419	20	1.00	11.90	6.80	22725280	0.10	2.26	2.33	4.45	0.34	0	0	0	2026-09-19T23:51:55Z
 apple.dictation	fleurs-continuous-es_419	27.2.0	es-419	20	1.00	11.83	6.72	23757448	0.09	2.26	2.31	4.46	0.34	0	0	0	2026-10-27T14:58:15Z
@@ -93,6 +98,7 @@ fluid.parakeet-v3@int4	fleurs-continuous-es_419	27.2.1	es-419	20	1.00	6.53	3.20	
 fluid.parakeet-v3@int8	fleurs-continuous-es_419	27.2.1	es-419	20	1.00	8.77	4.62	546652832	0.09	13.16	11.88	16.97	0.13	43	0	0	2026-12-13T13:51:29Z
 ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m	fleurs-continuous-es_419	27.2.1	es-US	20	1.00	16.51	11.17	793527400	0.05	1.97	0.49	3.16	0.03	35	0	0	2026-12-14T10:09:19Z
 ggml.nemotron-3.5-asr-streaming-0.6b@q8_0	fleurs-continuous-es_419	27.2.1	es-US	20	1.00	19.29	14.20	1050510392	0.19	1.96	0.51	1.57	0.02	177	0	0	2026-12-13T14:14:27Z
+ggml.nemotron-labs-unified-asr-0.6b@q8_0	fleurs-continuous-es_419	27.2.1	es-419	20	1.00	5.19	2.20	953009640	0.05	3.22	2.49	4.15	0.09	0	0	0	2026-12-14T14:46:59Z
 apple.dictation	fleurs-continuous-fr_fr	26.7.0	fr-FR	20	1.00	30.28	21.63	22413936	0.05	1.57	2.22	2.67	0.38	73	0	0	2026-09-18T03:11:04Z
 apple.dictation	fleurs-continuous-fr_fr	27.0.0	fr-FR	20	1.00	30.59	21.74	21775032	0.10	1.57	2.32	3.15	0.36	158	0	0	2026-09-20T00:37:32Z
 apple.dictation	fleurs-continuous-fr_fr	27.2.0	fr-FR	20	1.00	30.43	21.63	22479496	0.09	1.56	2.23	2.51	0.36	72	0	0	2026-10-27T15:43:32Z
@@ -106,6 +112,7 @@ fluid.parakeet-v3@int4	fleurs-continuous-fr_fr	27.2.1	fr-FR	20	1.00	21.99	13.69	
 fluid.parakeet-v3@int8	fleurs-continuous-fr_fr	27.2.1	fr-FR	20	1.00	12.61	7.99	546472632	0.08	13.16	13.57	22.30	0.12	63	0	0	2026-12-13T15:43:11Z
 ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m	fleurs-continuous-fr_fr	27.2.1	fr-FR	20	1.00	18.35	10.44	795018368	0.15	1.50	0.51	0.96	0.02	1	0	0	2026-12-14T10:53:42Z
 ggml.nemotron-3.5-asr-streaming-0.6b@q8_0	fleurs-continuous-fr_fr	27.2.1	fr-FR	20	1.00	18.79	11.50	1050887224	0.06	1.44	0.48	1.00	0.02	19	0	0	2026-12-13T16:05:22Z
+ggml.nemotron-labs-unified-asr-0.6b@q8_0	fleurs-continuous-fr_fr	27.2.1	fr-FR	20	1.00	10.03	5.65	950289920	0.05	3.20	2.74	5.76	0.08	22	0	0	2026-12-14T15:09:11Z
 apple.dictation	fleurs-continuous-pl_pl	26.7.0	pl-PL	20	1.00	18.18	11.86	21512816	0.05	1.81	2.48	5.50	0.11	16	0	0	2026-09-18T03:55:11Z
 apple.dictation	fleurs-continuous-pl_pl	27.0.0	pl-PL	20	1.00	18.18	11.86	21856928	0.09	1.81	2.48	5.49	0.09	16	0	0	2026-09-19T22:10:52Z
 apple.dictation	fleurs-continuous-pl_pl	27.0.1	pl-PL	20	1.00	18.18	11.86	21938920	0.10	1.81	2.48	5.48	0.09	16	0	0	2026-10-26T02:12:02Z
@@ -117,6 +124,7 @@ fluid.parakeet-v3@int4	fleurs-continuous-pl_pl	27.2.1	pl-PL	20	1.00	22.69	8.31	4
 fluid.parakeet-v3@int8	fleurs-continuous-pl_pl	27.2.1	pl-PL	20	1.00	10.36	3.35	556467160	12.07	13.17	11.90	13.55	0.14	0	0	0	2026-12-13T09:56:48Z
 ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m	fleurs-continuous-pl_pl	27.2.1	pl-PL	20	1.00	25.27	9.29	795460688	0.15	1.63	0.45	1.01	0.02	12	0	0	2026-12-14T08:34:59Z
 ggml.nemotron-3.5-asr-streaming-0.6b@q8_0	fleurs-continuous-pl_pl	27.2.1	pl-PL	20	1.00	22.65	8.92	1055032424	0.19	1.64	0.45	0.91	0.02	2	0	0	2026-12-13T10:18:41Z
+ggml.nemotron-labs-unified-asr-0.6b@q8_0	fleurs-continuous-pl_pl	27.2.1	pl-PL	20	1.00	9.67	3.31	953861608	0.16	3.21	2.59	3.31	0.09	0	0	0	2026-12-14T13:59:48Z
 apple.dictation	fleurs-continuous-cmn_hans_cn	26.7.0	zh-CN	20	1.00	100.00	23.81	21676656	0.05	2.52	2.35	5.66	0.29		0	0	2026-09-18T04:16:59Z
 apple.dictation	fleurs-continuous-cmn_hans_cn	27.0.0	zh-CN	20	1.00	100.00	24.03	23823008	0.10	2.53	2.37	5.67	0.31		0	0	2026-09-20T01:21:32Z
 apple.dictation	fleurs-continuous-cmn_hans_cn	27.2.0	zh-CN	20	1.00	99.97	23.93	21381768	0.11	2.53	2.33	5.66	0.29		0	0	2026-10-27T16:49:26Z

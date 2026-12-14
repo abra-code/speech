@@ -67,7 +67,7 @@ columns mean and what is missing from them.
 
 ## German (de_DE)
 
-36 models, 862 rows, 3.2 h of audio, 18,703 reference words.
+40 models, 862 rows, 3.2 h of audio, 18,703 reference words.
 
 2 rows could not be scored in one cell or another and were left out of that
 cell's totals.
@@ -99,21 +99,25 @@ cell's totals.
 | 23 | `fluid.nemotron-unified@int8` | 5.47% | 2.14% | 181.7x | 710 MB |
 | 24 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 5.48% | 2.00% | 95.5x | 728 MB |
 | 25 | `fluid.parakeet-v3@int8` | 5.56% | 1.69% | 187.8x | 572 MB |
-| 26 | `apple.transcriber` on macOS 27.0.1 | 6.51% | 2.15% | 91.1x | 24 MB |
-| 27 | `apple.transcriber` on macOS 27.2.0 | 6.51% | 2.15% | 89.9x | 23 MB |
-| 28 | `ggml.qwen3-asr-0.6b@q8_0` | 6.65% | 2.27% | 33.5x | 1.25 GB |
-| 29 | `fluid.canary-1b-v2@int4` | 6.93% | 2.98% | 8.3x | 319 MB |
-| 30 | `ggml.qwen3-asr-0.6b@q4_k_m` | 8.12% | 2.83% | 39.7x | 991 MB |
-| 31 | `fluid.parakeet-v3@int4` | 9.85% | 3.14% | 180.3x | 427 MB |
-| 32 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 10.31% | 4.91% | 55.6x | 1.07 GB |
-| 33 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 11.08% | 5.05% | 54.4x | 809 MB |
-| 34 | `apple.dictation` on macOS 27.0.1 | 13.03% | 3.91% | 46.1x | 24 MB |
-| 35 | `apple.dictation` on macOS 27.2.0 | 13.13% | 3.94% | 38.4x | 22 MB |
-| 36 | `apple.dictation` on macOS 26.7.0 | 13.20% | 4.07% | 47.4x | 21 MB |
+| 26 | `ggml.granite-speech-4.1-2b-nar@q8_0` | 5.97% | 2.37% | 39.1x | 2.95 GB |
+| 27 | `ggml.granite-speech-4.1-2b@q8_0` | 6.21% | 3.75% | 10.7x | 2.90 GB |
+| 28 | `apple.transcriber` on macOS 27.0.1 | 6.51% | 2.15% | 91.1x | 24 MB |
+| 29 | `apple.transcriber` on macOS 27.2.0 | 6.51% | 2.15% | 89.9x | 23 MB |
+| 30 | `ggml.qwen3-asr-0.6b@q8_0` | 6.65% | 2.27% | 33.5x | 1.25 GB |
+| 31 | `fluid.canary-1b-v2@int4` | 6.93% | 2.98% | 8.3x | 319 MB |
+| 32 | `ggml.granite-4.0-1b-speech@q8_0` | 7.19% | 3.84% | 11.3x | 2.92 GB |
+| 33 | `ggml.granite-speech-4.1-2b-plus@q8_0` | 8.08% | 4.15% | 10.3x | 2.75 GB |
+| 34 | `ggml.qwen3-asr-0.6b@q4_k_m` | 8.12% | 2.83% | 39.7x | 991 MB |
+| 35 | `fluid.parakeet-v3@int4` | 9.85% | 3.14% | 180.3x | 427 MB |
+| 36 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 10.31% | 4.91% | 55.6x | 1.07 GB |
+| 37 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 11.08% | 5.05% | 54.4x | 809 MB |
+| 38 | `apple.dictation` on macOS 27.0.1 | 13.03% | 3.91% | 46.1x | 24 MB |
+| 39 | `apple.dictation` on macOS 27.2.0 | 13.13% | 3.94% | 38.4x | 22 MB |
+| 40 | `apple.dictation` on macOS 26.7.0 | 13.20% | 4.07% | 47.4x | 21 MB |
 
 ## Spanish (es_419, Latin America)
 
-36 models, 908 rows, 3.1 h of audio, 23,314 reference words.
+40 models, 908 rows, 3.1 h of audio, 23,314 reference words.
 
 2 rows could not be scored in one cell or another and were left out of that
 cell's totals.
@@ -144,22 +148,26 @@ cell's totals.
 | 22 | `mlx.parakeet-tdt-0.6b-v3` | 3.60% | 1.39% | 156.4x | 3.93 GB |
 | 23 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 3.72% | 1.45% | 100.9x | 1.01 GB |
 | 24 | `ggml.parakeet-tdt-0.6b-v3@q4_k_m` | 3.77% | 1.47% | 97.8x | 758 MB |
-| 25 | `apple.transcriber` on macOS 27.0.1 | 4.54% | 1.74% | 88.4x | 19 MB |
-| 26 | `apple.transcriber` on macOS 27.2.0 | 4.55% | 1.74% | 87.4x | 20 MB |
-| 27 | `fluid.parakeet-v3@int8` | 4.68% | 2.00% | 187.9x | 567 MB |
-| 28 | `ggml.qwen3-asr-0.6b@q8_0` | 4.75% | 1.69% | 32.7x | 1.25 GB |
-| 29 | `ggml.qwen3-asr-0.6b@q4_k_m` | 5.37% | 1.89% | 39.3x | 990 MB |
-| 30 | `fluid.parakeet-v3@int4` | 5.45% | 2.14% | 188.5x | 426 MB |
-| 31 | `fluid.canary-1b-v2@int4` | 6.04% | 3.33% | 8.1x | 441 MB |
-| 32 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 6.28% | 3.54% | 53.1x | 1.06 GB |
-| 33 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 6.60% | 3.62% | 52.5x | 799 MB |
-| 34 | `apple.dictation` on macOS 26.7.0 | 6.93% | 2.46% | 51.0x | 19 MB |
-| 35 | `apple.dictation` on macOS 27.0.1 | 7.44% | 2.55% | 47.1x | 21 MB |
-| 36 | `apple.dictation` on macOS 27.2.0 | 7.51% | 2.59% | 46.7x | 18 MB |
+| 25 | `ggml.granite-speech-4.1-2b-nar@q8_0` | 4.09% | 1.68% | 34.0x | 2.84 GB |
+| 26 | `apple.transcriber` on macOS 27.0.1 | 4.54% | 1.74% | 88.4x | 19 MB |
+| 27 | `apple.transcriber` on macOS 27.2.0 | 4.55% | 1.74% | 87.4x | 20 MB |
+| 28 | `fluid.parakeet-v3@int8` | 4.68% | 2.00% | 187.9x | 567 MB |
+| 29 | `ggml.qwen3-asr-0.6b@q8_0` | 4.75% | 1.69% | 32.7x | 1.25 GB |
+| 30 | `ggml.qwen3-asr-0.6b@q4_k_m` | 5.37% | 1.89% | 39.3x | 990 MB |
+| 31 | `fluid.parakeet-v3@int4` | 5.45% | 2.14% | 188.5x | 426 MB |
+| 32 | `ggml.granite-speech-4.1-2b@q8_0` | 5.48% | 3.09% | 10.8x | 2.85 GB |
+| 33 | `ggml.granite-4.0-1b-speech@q8_0` | 5.95% | 3.28% | 11.4x | 2.85 GB |
+| 34 | `fluid.canary-1b-v2@int4` | 6.04% | 3.33% | 8.1x | 441 MB |
+| 35 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 6.28% | 3.54% | 53.1x | 1.06 GB |
+| 36 | `ggml.granite-speech-4.1-2b-plus@q8_0` | 6.45% | 3.51% | 11.0x | 2.66 GB |
+| 37 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 6.60% | 3.62% | 52.5x | 799 MB |
+| 38 | `apple.dictation` on macOS 26.7.0 | 6.93% | 2.46% | 51.0x | 19 MB |
+| 39 | `apple.dictation` on macOS 27.0.1 | 7.44% | 2.55% | 47.1x | 21 MB |
+| 40 | `apple.dictation` on macOS 27.2.0 | 7.51% | 2.59% | 46.7x | 18 MB |
 
 ## French (fr_FR)
 
-36 models, 676 rows, 2.0 h of audio, 17,075 reference words.
+40 models, 676 rows, 2.0 h of audio, 17,075 reference words.
 
 5 rows could not be scored in one cell or another and were left out of that
 cell's totals.
@@ -191,17 +199,21 @@ cell's totals.
 | 23 | `fluid.parakeet-v3@int8` | 6.44% | 2.42% | 174.2x | 565 MB |
 | 24 | `fluid.nemotron-unified@int8` | 6.51% | 2.77% | 166.4x | 708 MB |
 | 25 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 6.75% | 2.97% | 90.1x | 722 MB |
-| 26 | `apple.transcriber` on macOS 27.0.1 | 7.47% | 2.74% | 81.3x | 20 MB |
-| 27 | `apple.transcriber` on macOS 27.2.0 | 7.48% | 2.74% | 80.2x | 21 MB |
-| 28 | `ggml.qwen3-asr-0.6b@q8_0` | 8.13% | 3.57% | 27.2x | 1.25 GB |
-| 29 | `ggml.qwen3-asr-0.6b@q4_k_m` | 9.28% | 3.73% | 34.1x | 989 MB |
-| 30 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 11.29% | 5.13% | 49.2x | 1.03 GB |
-| 31 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 11.67% | 5.34% | 49.9x | 782 MB |
-| 32 | `fluid.parakeet-v3@int4` | 12.18% | 5.34% | 172.1x | 424 MB |
-| 33 | `apple.dictation` on macOS 26.6.2 | 16.39% | 6.36% | 34.3x | 17 MB |
-| 34 | `apple.dictation` on macOS 27.2.0 | 16.43% | 6.40% | 33.9x | 21 MB |
-| 35 | `apple.dictation` on macOS 27.0.0 | 16.50% | 6.45% | 34.5x | 22 MB |
-| 36 | `apple.dictation` on macOS 26.7.0 | 16.55% | 6.58% | 35.2x | 20 MB |
+| 26 | `ggml.granite-speech-4.1-2b-nar@q8_0` | 7.12% | 3.02% | 32.7x | 2.83 GB |
+| 27 | `apple.transcriber` on macOS 27.0.1 | 7.47% | 2.74% | 81.3x | 20 MB |
+| 28 | `apple.transcriber` on macOS 27.2.0 | 7.48% | 2.74% | 80.2x | 21 MB |
+| 29 | `ggml.granite-speech-4.1-2b@q8_0` | 7.93% | 4.16% | 9.4x | 2.84 GB |
+| 30 | `ggml.qwen3-asr-0.6b@q8_0` | 8.13% | 3.57% | 27.2x | 1.25 GB |
+| 31 | `ggml.granite-4.0-1b-speech@q8_0` | 8.81% | 4.65% | 9.7x | 2.84 GB |
+| 32 | `ggml.granite-speech-4.1-2b-plus@q8_0` | 9.27% | 4.71% | 9.3x | 2.67 GB |
+| 33 | `ggml.qwen3-asr-0.6b@q4_k_m` | 9.28% | 3.73% | 34.1x | 989 MB |
+| 34 | `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` | 11.29% | 5.13% | 49.2x | 1.03 GB |
+| 35 | `ggml.nemotron-3.5-asr-streaming-0.6b@q4_k_m` | 11.67% | 5.34% | 49.9x | 782 MB |
+| 36 | `fluid.parakeet-v3@int4` | 12.18% | 5.34% | 172.1x | 424 MB |
+| 37 | `apple.dictation` on macOS 26.6.2 | 16.39% | 6.36% | 34.3x | 17 MB |
+| 38 | `apple.dictation` on macOS 27.2.0 | 16.43% | 6.40% | 33.9x | 21 MB |
+| 39 | `apple.dictation` on macOS 27.0.0 | 16.50% | 6.45% | 34.5x | 22 MB |
+| 40 | `apple.dictation` on macOS 26.7.0 | 16.55% | 6.58% | 35.2x | 20 MB |
 
 ## Polish (pl_PL)
 
