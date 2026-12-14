@@ -14,6 +14,8 @@ Full FLEURS test sets, 2026-12-12 and 13, speech 0.2.1 (transcribe.cpp 0.6.0). W
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ggml.cohere-transcribe-2.0@q8_0` | 3.66 | 2.80 | 2.67 | 2.25 | 3.31 | 40-56x | 2.57-2.60 GB |
 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 4.66 | 5.76 | 3.99 | 2.91 | 5.01 | 103-134x | 0.71-0.75 GB |
+| `ggml.cohere-transcribe-2.0@q4_k_m` | 3.70 | 2.84 | 2.65 | 2.23 | 3.28 | 44-58x | 1.62-1.64 GB |
+| `ggml.cohere-transcribe-2.0-nano@q4_k_m` | 4.70 | 5.92 | 4.05 | 2.88 | 5.03 | 96-146x | 0.52-0.56 GB |
 | best earlier row | 3.74 | 5.81 | 4.05 | 2.99 | 4.52 | 10-16x | |
 | Apple | 8.00 | 13.16 | 6.51 | 4.55 | 7.48 | | |
 
@@ -27,6 +29,8 @@ FLEURS cmn_hans_cn, 2026-12-13, same build. Character error rate (CER) in percen
 | --- | --- | --- | --- |
 | `ggml.cohere-transcribe-2.0@q8_0` | 6.83 | 53x | 2.59 GB |
 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 8.84 | 123x | 0.75 GB |
+| `ggml.cohere-transcribe-2.0@q4_k_m` | 6.88 | 46x | 1.64 GB |
+| `ggml.cohere-transcribe-2.0-nano@q4_k_m` | 8.88 | 117x | 0.56 GB |
 | `mlx.qwen3-asr-1.7b@8bit` (best earlier row) | 7.04 | 17x | 3.98 GB |
 | `ggml.qwen3-asr-1.7b@q8_0` | 7.19 | 20x | 2.59 GB |
 | `ggml.qwen3-asr-0.6b@q4_k_m` | 7.49 | 50x | 0.99 GB |
@@ -40,13 +44,17 @@ LibriSpeech, 2026-12-13, same build:
 | --- | --- | --- | --- |
 | `ggml.cohere-transcribe-2.0@q8_0` | 1.67 | 2.95 | 40-42x |
 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 1.96 | 3.74 | 103-107x |
+| `ggml.cohere-transcribe-2.0@q4_k_m` | 1.68 | 2.98 | 39-43x |
+| `ggml.cohere-transcribe-2.0-nano@q4_k_m` | 1.96 | 3.76 | 109-112x |
 | best row | 1.42 | 2.84 | 12-33x |
 | `fluid.parakeet-unified@int8` | 1.84 | 3.37 | 147-156x |
 | Apple | 2.33 | 4.91 | |
 
 The best rows are `ggml.granite-speech-4.1-2b-nar@q8_0` on test-clean and `ggml.granite-speech-4.1-2b@q8_0` on test-other. Against Apple the gap is smaller on these audiobooks than on FLEURS: 28 to 40 percent fewer errors for the 2.0 model, 16 to 24 percent for nano. Nano is ahead of the English-only Parakeet Unified on FLEURS (4.66 against 4.90) and behind it on both LibriSpeech splits.
 
-Not measured yet: the two `@q4_k_m` builds (on a 20-row Polish check, too small to rank, 2.0 went from 4.04 to 4.55 and nano stayed at 9.34), and the other eight languages on the list (it, pt, el, nl, ja, ko, vi, ar).
+The `@q4_k_m` builds (measured 2026-12-13, same build) are level with `@q8_0` on accuracy: the 2.0 model within 0.05 points on every set, nano within 0.06 except Polish (5.92 against 5.76). They take 0.95 GB (2.0) and 0.2 GB (nano) less memory, at about the same speed (the 2.0 model is 13 percent slower in Chinese). For the 2.0 model that makes `@q4_k_m` the better download where memory is short.
+
+Not measured yet: the other eight languages on the list (it, pt, el, nl, ja, ko, vi, ar).
 
 ## Limits
 
