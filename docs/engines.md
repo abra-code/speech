@@ -265,8 +265,10 @@ rows beat it. GigaAM and the nano build run at about 100x in 0.7 to 1.1 GB and
 still beat every earlier row in Polish, German and Spanish. In English the nano
 build is sixth of 43 rows, and GigaAM trails Parakeet Unified. The Nemotron
 Unified build is as accurate as `fluid.nemotron-unified` or slightly more (up to
-0.3 points) at about half its speed. The Q4_K_M builds and Chinese are not
-measured yet ([docs/benchmarks](benchmarks/README.md)).
+0.3 points) at about half its speed, and live it is more accurate than every
+`fluid.nemotron-unified` tier ([docs/live.md](live.md)). The Q4_K_M builds,
+and Cohere in Chinese, are on the model pages and in
+[docs/benchmarks](benchmarks/README.md).
 
 Any figure quoted on this page or in [docs/models.catalog.tsv](models.catalog.tsv) is a property of a
 build, not a score: sizes and capability flags are stable, but speed and

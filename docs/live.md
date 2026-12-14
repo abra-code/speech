@@ -347,13 +347,15 @@ Three of the built-in ggml families have a streaming decoder, and which three ma
 | --- | --- | --- |
 | `parakeet-unified-en-0.6b` | yes | English only |
 | `nemotron-3.5-asr-streaming-0.6b` | yes | 15% to 23% WER on continuous Polish, German, Spanish and French |
-| `nemotron-labs-unified-asr-0.6b` | yes | 25 European languages; not measured live |
+| `nemotron-labs-unified-asr-0.6b` | yes | 25 European languages; 5% to 10% WER on continuous Polish, German, Spanish and French |
 | every other ggml row | no | including `parakeet-tdt-0.6b-v3`, the fast multilingual one |
 
-Measured on the continuous FLEURS passages on 2026-12-13,
+Measured on the continuous FLEURS passages on 2026-12-13 and 14,
 `nemotron-3.5-asr-streaming-0.6b` keeps its finals half a second behind the
 speaker, but it makes 1.8 to 3.7 times the errors of
-`fluid.nemotron-unified@stream-2080` (5% to 11%). The `fluid` rows are where multilingual live comes from today.
+`fluid.nemotron-unified@stream-2080` (5% to 11%).
+`nemotron-labs-unified-asr-0.6b` is the most accurate Nemotron Unified row
+live, ahead of every `fluid` tier (below).
 
 **One measured trap.** `nemotron-3.5-asr-streaming-0.6b` accepts the parakeet
 stream extension, and with the library's default right-context it finalizes
@@ -734,17 +736,19 @@ one the row was prepared for loads the model again before it starts, a few
 seconds from the CoreML cache; with no language the model gets its `auto`
 prompt.
 
-**Measured on the continuous FLEURS passages on 2026-12-13** (20 passages of
-about a minute per language), against the other live rows on the same audio:
+**Measured on the continuous FLEURS passages on 2026-12-13 and 14** (20
+passages of about a minute per language), against the other live rows on the
+same audio. The first column is the same weights through ggml,
+`ggml.nemotron-labs-unified-asr-0.6b@q8_0`:
 
-| | `@stream-2080` | `@stream-1120` | `@stream-560` | `fluid.parakeet-v3@int8` | Apple's best live row |
-| --- | --- | --- | --- | --- | --- |
-| Polish WER | 9.83% | 9.92% | 10.84% | 10.36% | 18.14% (dictation) |
-| German WER | 7.16% | 8.44% | 8.32% | 6.13% | 10.67% (transcriber) |
-| Spanish WER | 5.19% | 5.26% | 5.19% | 8.77% | 4.30% (transcriber) |
-| French WER | 10.71% | 12.27% | 13.42% | 12.61% | 8.07% (transcriber) |
-| First text | 3.2-4.2 s | 2.3-3.4 s | 1.9-3.0 s | 13.1-13.2 s | 11.7 s (transcriber) |
-| Finals behind | 4.6-6.0 s | 4.0-5.1 s | 3.7-5.1 s | 11.9-13.8 s | 10.1-11.1 s (transcriber) |
+| | ggml `@q8_0` | `@stream-2080` | `@stream-1120` | `@stream-560` | `fluid.parakeet-v3@int8` | Apple's best live row |
+| --- | --- | --- | --- | --- | --- | --- |
+| Polish WER | 9.67% | 9.83% | 9.92% | 10.84% | 10.36% | 18.14% (dictation) |
+| German WER | 6.86% | 7.16% | 8.44% | 8.32% | 6.13% | 10.67% (transcriber) |
+| Spanish WER | 5.19% | 5.19% | 5.26% | 5.19% | 8.77% | 4.30% (transcriber) |
+| French WER | 10.03% | 10.71% | 12.27% | 13.42% | 12.61% | 8.07% (transcriber) |
+| First text | 3.2-4.2 s | 3.2-4.2 s | 2.3-3.4 s | 1.9-3.0 s | 13.1-13.2 s | 11.7 s (transcriber) |
+| Finals behind | 2.5-2.7 s | 4.6-6.0 s | 4.0-5.1 s | 3.7-5.1 s | 11.9-13.8 s | 10.1-11.1 s (transcriber) |
 
 Apple's rows were measured on macOS 27.2.0 and earlier; macOS has no
 transcriber for Polish, so its Polish row is dictation, which shows text in
@@ -753,14 +757,26 @@ transcriber for Polish, so its Polish row is dictation, which shows text in
 The tiers are a dial: `@stream-2080` is the most accurate tier in every
 language (tied with `@stream-560` in Spanish), and `@stream-560` shows text
 about a second sooner. The gap between them is none in Spanish, about a point
-in Polish and German, and 2.7 points in French. Against
-the other accurate rows the trade is plain. `@stream-2080` is the most accurate
-live row in Polish, second to Parakeet v3 in German by a point, and second to
-Apple's transcriber in Spanish by 0.9 points and in French by 2.6. It shows its
-first text 8 to 10 seconds sooner than those rows and keeps its finals 5 to 9
-seconds closer to the speaker. French is its weak spot in another way
-too: the sessions ended short of the reference by 12 to 54 trailing words
-across the 20 passages, depending on the tier.
+in Polish and German, and 2.7 points in French. Against the other accurate rows
+the trade is plain. In Polish `@stream-2080` beats every row but the ggml one;
+it is behind Parakeet v3 in German by a point, and behind Apple's transcriber
+in Spanish by 0.9 points and in French by 2.6. It shows its first text 8 to 10
+seconds sooner than those rows and keeps its finals 5 to 9 seconds closer to
+the speaker. French is its weak spot in another way too: the sessions ended
+short of the reference by 12 to 54 trailing words across the 20 passages,
+depending on the tier.
+
+The ggml row beats every `fluid` tier: 0.2 to 0.7 points more accurate in
+Polish, German and French and level in Spanish, with first text as soon as
+`@stream-2080` and finals 2.5 to 2.7 s behind instead of 4.6 to 6.0 s, for
+0.95 GB against 0.67 GB. It also ends French passages short, by 22 words.
+
+**In English, on the continuous LibriSpeech passages (2026-12-14)**, the dial
+turns the other way: `@stream-560` scores 1.77%, `@stream-1120` 1.83%,
+`@stream-2080` 2.02% and the ggml row 2.02%, with first text in 1.45, 1.77,
+2.15 and 2.18 s. `@stream-560` is level with the English-only
+`fluid.parakeet-unified@stream-640` (1.80%, first text in 1.26 s), and no row
+loses the end of a passage.
 
 ## Measuring it: `eval --live`
 
@@ -858,8 +874,3 @@ one means nothing for thirteen seconds.
   the text at it is a decode step out of place, because transcribe.cpp reports
   no word timings for a live stream. Either a timing source there or a
   character-level estimate against the commit watermark would close it.
-- **Nemotron Unified live through ggml, and in English.** The three `fluid`
-  streaming rows are measured on continuous Polish, German, Spanish and French
-  (above). `ggml.nemotron-labs-unified-asr-0.6b` loads, transcribes and
-  streams, but has no live measurement, and no Nemotron Unified row has been
-  measured live in English.

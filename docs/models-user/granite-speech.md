@@ -12,7 +12,7 @@ IBM's Granite Speech, in four versions. It takes the top four places of every mo
 
 ## Languages
 
-English in practice. The models also list French, German, Portuguese, Spanish and, in two of them, Japanese, but only English was measured on full test sets. A small German sample was well behind what macOS already does, so there is no reason yet to choose it for German.
+English in practice. The models also list French, German, Portuguese, Spanish and, in two of them, Japanese. In German, Spanish and French the fastest version makes 6.0%, 4.1% and 7.1% errors, slightly fewer than the transcriber built into macOS (6.5%, 4.6% and 7.5%), but Cohere Transcribe 2.0 makes about half as many, so there is no reason to choose Granite for those languages. Portuguese and Japanese are not measured.
 
 ## Word Error Rate (WER)
 
