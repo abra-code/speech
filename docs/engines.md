@@ -383,25 +383,26 @@ every row but the English-only `parakeet-tdt_ctc-110m` also identifies the
 language on its own. No row here streams, none reports word timings, and none
 accepts a custom vocabulary.
 
-The measurements in this section were taken on mlx-audio-swift 0.1.6 and
-mlx-swift 0.32.3 in October 2026 and have not been repeated on 0.2.2 and 0.33.1
-(pinned 2026-12-13) yet. After the move all five rows loaded and transcribed a
-FLEURS English sentence, and three of them a Polish one, with the language
-hint taken.
+The Qwen3-ASR measurements in this section were taken on mlx-audio-swift 0.1.6
+and mlx-swift 0.32.3 in October 2026 and have not been repeated on 0.2.2 and
+0.33.1 (pinned 2026-12-13) yet; a sample of the first 150 sentences of each
+test set matched the October transcripts within noise.
 
-A sample on 2026-12-13 (macOS 27.2.1), the first 150 sentences of each test
-set, against the same sentences in the October cells: the transcripts are the
-same within noise, 142 to 150 of 150 identical in most cells, and no error
-rate moved by more than a third of a point. Speed changed for one row: Whisper
-large-v3-turbo is 2 to 2.7 times faster in every language (English 11.7x to
-30.1x) and peaks at 2.47 GB instead of 3.59 GB, which matches the library's
-change to run half-precision Whisper checkpoints in half precision. The full
-test sets are still to be run again.
+The other three rows were measured again over the full test sets on
+2026-12-13 (macOS 27.2.1). Accuracy did not move: every cell is within 0.06
+points of October except Whisper large-v3-turbo in German, 4.61 to 4.45. Speed
+changed both ways. Whisper large-v3-turbo is 2.1 to 2.3 times faster in every
+language (English 11.7x to 25.1x, Polish 9.0x to 20.7x) and peaks at 2.48 to
+2.52 GB instead of 3.59 GB, which matches the library's change to run
+half-precision Whisper checkpoints in half precision. The two Parakeet rows are
+4 to 11 percent slower (Parakeet v3 English 160x to 148x, the 110M English
+295x to 263x) at the same memory. Whisper on LibriSpeech is still from October.
 
 Memory is the third shape in this catalog. `peak_memory_bytes` for an `mlx` row
 is this process plus the helper's own peak footprint, because both are resident
-at once and the model is in the second one. Every twin landed between 3.0 and
-4.2 GB whatever the model was, so the premium over the equivalent `ggml` row is
+at once and the model is in the second one. In October every twin landed
+between 3.0 and 4.2 GB whatever the model was (Whisper turbo peaks at about
+2.5 GB since 0.2.2), so the premium over the equivalent `ggml` row is
 largest where the model is smallest: Parakeet v3 pays 0.99 to 1.01 GB through
 ggml against 3.93 GB here, near four times, while Qwen3-ASR 1.7B at 8 bits
 moves from 2.59 GB to between 3.93 and 4.15 GB. The Parakeet twins agreed on
@@ -409,11 +410,12 @@ accuracy to within seven hundredths of a point across English, Polish and
 German (speech 0.2, macOS 27.0.1).
 
 That is the fact worth carrying away: no `mlx` row beat its `ggml` twin on both
-accuracy and memory. Where MLX wins, it wins one figure and pays in memory:
-German on Whisper turbo, 4.61 against 5.07, with a quarter less speed and three
+accuracy and memory. Where MLX wins, it pays in memory:
+German on Whisper turbo, 4.45 against 5.07, where since 0.2.2 MLX is also 1.6
+to 1.9 times faster than the October ggml cells in every language, for 2.4
 times the memory; Qwen3-ASR 1.7B in Spanish and French by six hundredths at 8
 bits, and in English and Polish by 0.3 and 1.5 points at 4 bits against
-`@q4_k_m`; and Parakeet v3, about 1.6 times faster than through ggml. The rows
+`@q4_k_m`; and Parakeet v3, about 1.5 times faster than through ggml. The rows
 are here as an instrument, not as a recommendation.
 
 The two Cohere Transcribe 2.0 rows, added with 0.2.2, follow the same pattern
