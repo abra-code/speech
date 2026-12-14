@@ -122,7 +122,7 @@ and the engine's own `supportedLocale(equivalentTo:)` gives the authoritative
 answer with a better message. `speech info` prints the live lists, which is how
 a drift gets noticed.
 
-## `fluid.*` - FluidAudio 0.18.6, CoreML on the Neural Engine
+## `fluid.*` - FluidAudio 0.18.7, CoreML on the Neural Engine
 
 NVIDIA's Parakeet, Canary and Nemotron models as compiled CoreML packages,
 downloaded from FluidInference on Hugging Face into the tool's own model store.
