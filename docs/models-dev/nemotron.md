@@ -27,6 +27,8 @@ It writes text while the audio is still arriving, which the models that beat it 
 
 On the continuous FLEURS passages in Polish, German, Spanish and French (2026-12-13), `ggml.nemotron-3.5-asr-streaming-0.6b@q8_0` keeps its finals about half a second behind the speaker, the closest of any row measured on that audio, at 15% to 23% WER. `fluid.nemotron-unified@stream-2080` makes 43 to 73 percent fewer errors there (5% to 11%) with its finals 4.6 to 6.0 s behind (docs/models-dev/nemotron-unified.md).
 
+On the continuous FLEURS passages in Chinese (2026-12-13), the same row has a character error rate (CER) of 24.5% with first text after 2.5 s and finals 0.1 s behind the speaker. That is level with Apple's dictation (23.8% to 24.0%, first text after 2.5 s); Apple's transcriber makes 9.6% errors but shows nothing for 11.7 s. On FLEURS Chinese files (October, macOS 27.0.1) the row scored 18.9% CER, against 6.8% for `ggml.cohere-transcribe-2.0@q8_0`.
+
 ## Language tags
 
 Nemotron requires a region: it accepts `pl-PL` and rejects `pl`, the opposite of Canary, Qwen3-ASR and Whisper. `speech` converts a tag to the model's own form, so either works. It detects the spoken language on its own.

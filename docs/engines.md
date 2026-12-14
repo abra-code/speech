@@ -417,10 +417,14 @@ bits, and in English and Polish by 0.3 and 1.5 points at 4 bits against
 are here as an instrument, not as a recommendation.
 
 The two Cohere Transcribe 2.0 rows, added with 0.2.2, follow the same pattern
-against their `@q8_0` twins. On the same 150 sentences of each of eight test
-sets they agree with ggml to about a tenth of a point in every cell and run at
-about the same speed (ggml ahead in English, Polish and German, MLX in Chinese
-and on LibriSpeech), and they peak 0.07 to 0.41 GB higher.
+against their `@q8_0` twins. Over the full test sets on 2026-12-13 (FLEURS en,
+pl, de, es, fr and cmn, and both LibriSpeech splits) they agree with ggml to
+within 0.05 points in every cell but one: the 2.0 model is 0.09 better in
+Polish (2.71 against 2.80). Speed is within 5 percent in most cells, but ggml
+is 7 to 17 percent faster in Chinese and Polish, and for the 2.0 model in
+English (the 2.0 model 44x against 53x in Chinese). The MLX rows peak 0.28 to
+0.41 GB higher for the 2.0 model (2.86 to 3.00 GB) and 0.08 to 0.21 GB higher
+for nano.
 
 Installing a Qwen3-ASR row is not quite finished when the download is. Loading
 one synthesizes a `tokenizer.json` from `vocab.json` and `merges.txt` when the
