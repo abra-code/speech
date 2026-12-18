@@ -34,12 +34,12 @@ property of the model and the speed as a property of this machine.
 | --- | --- |
 | Machine | Apple M5 |
 | Memory | 25.77 GB |
-| macOS | 26.6.2 / 26.7.0 / 27.0.0 / 27.0.1 / 27.2.0 / 27.2.1 |
-| Measured | 2026-09-08 to 2026-12-14 |
-| Cells | 597 model-corpus pairs |
-| `speech` | speech 0.2.1 |
-| Apple Speech | bundled with macOS 27.2.1 |
-| FluidAudio | 0.18.6 |
+| macOS | 26.6.2 / 26.7.0 / 27.0.0 / 27.0.1 / 27.2.0 / 27.2.1 / 27.3.0 |
+| Measured | 2026-09-08 to 2026-12-16 |
+| Cells | 612 model-corpus pairs |
+| `speech` | speech 0.3.0 |
+| Apple Speech | bundled with macOS 27.3.0 |
+| FluidAudio | 0.18.7 |
 | transcribe.cpp | 0.6.0 |
 | mlx-audio-swift | 0.2.2 |
 | mlx-swift | 0.33.1 |
@@ -49,25 +49,25 @@ are not: `speech eval` does not write them into a summary, so they are read
 from the build in this tree and are correct as long as the report is generated
 from the tree that ran the battery.
 
-This battery spans macOS 26.6.2, 26.7.0, 27.0.0, 27.0.1, 27.2.0 and 27.2.1.
-Apple's two rows appear once for each version they were measured on, because
-they are part of the operating system - except where a newer version made
-exactly the same errors as the one before it, which shows only the newer row.
-Every other row is shown from the newest version it was measured on, and
+This battery spans macOS 26.6.2, 26.7.0, 27.0.0, 27.0.1, 27.2.0, 27.2.1 and
+27.3.0. Apple's two rows appear once for each version they were measured on,
+because they are part of the operating system - except where a newer version
+made exactly the same errors as the one before it, which shows only the newer
+row. Every other row is shown from the newest version it was measured on, and
 measurements.tsv holds every cell.
 
 ## The corpora
 
 | Corpus | Rows | Audio | Reference words | Models scored |
 | --- | --- | --- | --- | --- |
-| en_us | 647 | 1.8 h | 14,465 | 49 |
-| de_de | 862 | 3.2 h | 18,703 | 40 |
-| es_419 | 908 | 3.1 h | 23,314 | 40 |
-| fr_fr | 676 | 2.0 h | 17,075 | 40 |
-| pl_pl | 758 | 2.1 h | 14,380 | 33 |
-| cmn_hans_cn | 945 | 3.1 h | 32,925 | 22 |
-| librispeech-test-clean | 2620 | 5.5 h | 52,576 | 48 |
-| librispeech-test-other | 2939 | 5.4 h | 52,343 | 48 |
+| en_us | 647 | 1.8 h | 14,465 | 50 |
+| de_de | 862 | 3.2 h | 18,703 | 41 |
+| es_419 | 908 | 3.1 h | 23,314 | 41 |
+| fr_fr | 676 | 2.0 h | 17,075 | 41 |
+| pl_pl | 758 | 2.1 h | 14,380 | 34 |
+| cmn_hans_cn | 945 | 3.1 h | 32,925 | 23 |
+| librispeech-test-clean | 2620 | 5.5 h | 52,576 | 49 |
+| librispeech-test-other | 2939 | 5.4 h | 52,343 | 49 |
 
 FLEURS - Few-shot Learning Evaluation of Universal Representations of Speech,
 published under the Creative Commons Attribution 4.0 license - is read speech
@@ -93,7 +93,7 @@ splits are ranked apart and never pooled.
 8 corpora, 5 different models on top. `ggml.cohere-transcribe-2.0@q4_k_m` takes
 3, and the remaining 5 go to 4 other rows. Both English corpora are read
 speech, and `ggml.granite-speech-4.1-2b-nar@q8_0` is first on
-librispeech-test-clean and 33rd of 49 on en_us - which is a fact about how
+librispeech-test-clean and 33rd of 50 on en_us - which is a fact about how
 alike a model's training data and a test set are, not a tie-break. That spread
 is why all of them are published instead of a recommendation.
 
