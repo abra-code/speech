@@ -130,7 +130,7 @@ dependency whose newest release a range still blocks. `--no-update` skips the
 check.
 
 The table below is the set as of the last time it was written down
-(2026-12-13); the committed `Package.resolved` is the authority.
+(2026-12-19); the committed `Package.resolved` is the authority.
 
 | package | version | why it is in the graph |
 | --- | --- | --- |
@@ -141,14 +141,13 @@ The table below is the set as of the last time it was written down
 | `eventsource` | 1.6.1 | via swift-huggingface: server-sent events for its HTTP client |
 | `swift-jinja` | 3.4.0 | via swift-transformers: chat templates |
 | `swift-crypto` | 4.5.2 | via swift-transformers and swift-huggingface. On Apple platforms its Crypto product is CryptoKit; the BoringSSL it vendors is compiled only where there is no CryptoKit |
-| `swift-asn1` | 1.7.6 | via swift-crypto |
-| `swift-collections` | 1.7.7 | via swift-transformers and swift-jinja |
+| `swift-asn1` | 1.8.1 | via swift-crypto |
+| `swift-collections` | 1.7.8 | via swift-transformers and swift-jinja |
 | `swift-numerics` | 1.1.1 | via mlx-swift |
 | `yyjson` | 0.13.0 | via swift-transformers, whose Swift 6.1 manifest pins it exactly (its older manifest keeps 0.12.0) |
 | `zstd` | 1.6.0 | via mlx-audio-swift: decompresses Phonon2's archives, a model type the helper does not expose, but it links |
-| `eventsource` | 1.5.1 | via swift-huggingface |
 
-Fourteen, and that is fewer than the manifests name: `swift-docc-plugin`,
+Twelve, and that is fewer than the manifests name: `swift-docc-plugin`,
 `swift-xet`, `swift-nio` and `async-http-client` appear in dependency manifests
 in the graph and do not resolve into it. Read the pins, not the manifests.
 
