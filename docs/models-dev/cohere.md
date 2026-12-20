@@ -47,10 +47,10 @@ LibriSpeech, 2026-12-13, same build:
 | `ggml.cohere-transcribe-2.0@q4_k_m` | 1.68 | 2.98 | 39-43x |
 | `ggml.cohere-transcribe-2.0-nano@q4_k_m` | 1.96 | 3.76 | 109-112x |
 | best row | 1.42 | 2.84 | 12-33x |
-| `fluid.parakeet-unified@int8` | 1.84 | 3.37 | 147-156x |
+| `fluid.parakeet-unified@int8` | 1.83 | 3.38 | 159-170x |
 | Apple | 2.33 | 4.91 | |
 
-The best rows are `ggml.granite-speech-4.1-2b-nar@q8_0` on test-clean and `ggml.granite-speech-4.1-2b@q8_0` on test-other. Against Apple the gap is smaller on these audiobooks than on FLEURS: 28 to 40 percent fewer errors for the 2.0 model, 16 to 24 percent for nano. Nano is ahead of the English-only Parakeet Unified on FLEURS (4.66 against 4.90) and behind it on both LibriSpeech splits.
+The best rows are `ggml.granite-speech-4.1-2b-nar@q8_0` on test-clean and `ggml.granite-speech-4.1-2b@q8_0` on test-other. Against Apple the gap is smaller on these audiobooks than on FLEURS: 28 to 40 percent fewer errors for the 2.0 model, 16 to 24 percent for nano. Nano is ahead of the English-only Parakeet Unified on FLEURS (4.66 against 4.91) and behind it on both LibriSpeech splits.
 
 The `@q4_k_m` builds (measured 2026-12-13, same build) are level with `@q8_0` on accuracy: the 2.0 model within 0.05 points on every set, nano within 0.06 except Polish (5.92 against 5.76). They take 0.95 GB (2.0) and 0.2 GB (nano) less memory, at about the same speed (the 2.0 model is 13 percent slower in Chinese). For the 2.0 model that makes `@q4_k_m` the better download where memory is short.
 

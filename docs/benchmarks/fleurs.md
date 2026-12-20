@@ -26,9 +26,9 @@ columns mean and what is missing from them.
 | 9 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 4.66% | 2.10% | 133.9x | 728 MB |
 | 10 | `ggml.cohere-transcribe-2.0-nano@q4_k_m` | 4.70% | 2.13% | 145.6x | 532 MB |
 | 11 | `ggml.qwen3-asr-0.6b@q8_0` | 4.87% | 2.21% | 35.9x | 1.25 GB |
-| 12 | `mlx.whisper-large-v3-turbo` | 4.89% | 2.10% | 25.1x | 2.48 GB |
-| 13 | `fluid.parakeet-unified@fp16` | 4.90% | 2.36% | 192.3x | 1.28 GB |
-| 14 | `fluid.parakeet-unified@int8` | 4.90% | 2.37% | 198.8x | 704 MB |
+| 12 | `fluid.parakeet-unified@fp16` | 4.88% | 2.35% | 209.6x | 1.30 GB |
+| 13 | `mlx.whisper-large-v3-turbo` | 4.89% | 2.10% | 25.1x | 2.48 GB |
+| 14 | `fluid.parakeet-unified@int8` | 4.91% | 2.35% | 215.6x | 713 MB |
 | 15 | `ggml.canary-1b-v2@q8_0` | 4.92% | 2.04% | 53.3x | 1.34 GB |
 | 16 | `ggml.parakeet-unified-en-0.6b@q8_0` | 4.92% | 2.36% | 103.9x | 937 MB |
 | 17 | `ggml.whisper-large-v3-turbo@q8_0` | 4.97% | 2.14% | 13.3x | 1.06 GB |

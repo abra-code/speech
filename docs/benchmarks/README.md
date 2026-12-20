@@ -35,11 +35,11 @@ property of the model and the speed as a property of this machine.
 | Machine | Apple M5 |
 | Memory | 25.77 GB |
 | macOS | 26.6.2 / 26.7.0 / 27.0.0 / 27.0.1 / 27.2.0 / 27.2.1 / 27.3.0 |
-| Measured | 2026-09-08 to 2026-12-16 |
-| Cells | 612 model-corpus pairs |
+| Measured | 2026-09-08 to 2026-12-20 |
+| Cells | 618 model-corpus pairs |
 | `speech` | speech 0.3.0 |
 | Apple Speech | bundled with macOS 27.3.0 |
-| FluidAudio | 0.18.7 |
+| FluidAudio | 0.18.8 |
 | transcribe.cpp | 0.6.0 |
 | mlx-audio-swift | 0.2.2 |
 | mlx-swift | 0.33.1 |

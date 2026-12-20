@@ -22,7 +22,7 @@ The best earlier rows are `ggml.qwen3-asr-1.7b@q8_0` in English and German, `ggm
 
 Cohere Transcribe 2.0 is more accurate in all five languages, by 0.7 to 1.8 points, at half the speed and two and a half times the memory.
 
-In English GigaAM is 16th of 43 rows on FLEURS. On LibriSpeech (2026-12-13) it scored 2.63 on test-clean and 4.63 on test-other at 84-85x, where Apple's transcriber scored 2.33 and 4.91: behind Apple on the clean audiobooks, slightly ahead on the harder ones. `fluid.parakeet-unified@int8`, English only, is ahead of it on all three English sets (4.90, 1.84, 3.37) at about twice its speed.
+In English GigaAM is 16th of 43 rows on FLEURS. On LibriSpeech (2026-12-13) it scored 2.63 on test-clean and 4.63 on test-other at 84-85x, where Apple's transcriber scored 2.33 and 4.91: behind Apple on the clean audiobooks, slightly ahead on the harder ones. `fluid.parakeet-unified@int8`, English only, is ahead of it on all three English sets (4.91, 1.83, 3.38) at about twice its speed.
 
 The `@q4_k_m` build (2026-12-13, same build) takes 0.37 GB less memory and is within 0.1 points of `@q8_0` in English, German, Spanish and French, but 0.5 points worse in Polish (5.06 against 4.58), still ahead of every row measured before GigaAM. On LibriSpeech it scored 2.64 and 4.76 at 82-84x.
 

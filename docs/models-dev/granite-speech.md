@@ -25,7 +25,7 @@ For comparison, on the same three sets:
 | row | LibriSpeech clean | LibriSpeech other | FLEURS English | speed | memory |
 | --- | --- | --- | --- | --- | --- |
 | `ggml.parakeet-unified-en-0.6b@q8_0` | 1.74 | 3.35 | 4.92 | 90-104x | 0.94-0.97 GB |
-| `fluid.parakeet-unified@int8` | 1.84 | 3.37 | 4.90 | 128-163x | 0.70-0.71 GB |
+| `fluid.parakeet-unified@int8` | 1.83 | 3.38 | 4.91 | 159-216x | 0.71-0.72 GB |
 | `ggml.qwen3-asr-1.7b@q8_0` | 1.87 | 3.70 | 3.74 | 14-16x | 2.59 GB |
 | `apple.transcriber` on macOS 27.0.1 | 2.33 | 4.91 | 8.03 | 56-65x | 20-22 MB |
 

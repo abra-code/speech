@@ -26,8 +26,8 @@ columns mean and what is missing from them.
 | 6 | `mlx.cohere-transcribe-2.0@8bit` | 1.67% | 0.52% | 41.4x | 2.92 GB |
 | 7 | `ggml.cohere-transcribe-2.0@q4_k_m` | 1.68% | 0.51% | 42.8x | 1.65 GB |
 | 8 | `ggml.parakeet-unified-en-0.6b@q8_0` | 1.74% | 0.49% | 94.5x | 957 MB |
-| 9 | `fluid.parakeet-unified@fp16` | 1.82% | 0.55% | 151.0x | 1.29 GB |
-| 10 | `fluid.parakeet-unified@int8` | 1.84% | 0.57% | 156.3x | 704 MB |
+| 9 | `fluid.parakeet-unified@fp16` | 1.82% | 0.55% | 165.0x | 1.30 GB |
+| 10 | `fluid.parakeet-unified@int8` | 1.83% | 0.56% | 169.8x | 718 MB |
 | 11 | `ggml.qwen3-asr-1.7b@q8_0` | 1.87% | 0.60% | 13.6x | 2.59 GB |
 | 12 | `mlx.qwen3-asr-1.7b@8bit` | 1.92% | 0.64% | 12.2x | 4.02 GB |
 | 13 | `fluid.parakeet-unified@stream-2080` | 1.95% | 0.61% | 68.3x | 672 MB |
@@ -82,8 +82,8 @@ columns mean and what is missing from them.
 | 6 | `ggml.granite-4.0-1b-speech@q8_0` | 3.13% | 1.19% | 12.7x | 2.87 GB |
 | 7 | `ggml.granite-speech-4.1-2b-plus@q8_0` | 3.35% | 1.25% | 12.3x | 2.69 GB |
 | 8 | `ggml.parakeet-unified-en-0.6b@q8_0` | 3.35% | 1.20% | 89.7x | 967 MB |
-| 9 | `fluid.parakeet-unified@int8` | 3.37% | 1.21% | 147.3x | 703 MB |
-| 10 | `fluid.parakeet-unified@fp16` | 3.39% | 1.22% | 144.6x | 1.29 GB |
+| 9 | `fluid.parakeet-unified@fp16` | 3.38% | 1.21% | 153.3x | 1.30 GB |
+| 10 | `fluid.parakeet-unified@int8` | 3.38% | 1.21% | 159.0x | 717 MB |
 | 11 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 3.46% | 1.22% | 84.5x | 984 MB |
 | 12 | `fluid.nemotron-unified@fp16` | 3.52% | 1.26% | 125.2x | 1.30 GB |
 | 13 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 3.56% | 1.28% | 81.6x | 724 MB |
@@ -151,11 +151,11 @@ double and still be nowhere near the top of the test-other table.
 | 12 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q4_k_m` | 2.64% | 4.76% | 1.80x |
 | 13 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 1.96% | 3.56% | 1.82x |
 | 14 | `fluid.parakeet-v3@int8` | 2.24% | 4.07% | 1.82x |
-| 15 | `fluid.parakeet-unified@int8` | 1.84% | 3.37% | 1.83x |
-| 16 | `mlx.whisper-large-v3-turbo` | 2.48% | 4.55% | 1.84x |
-| 17 | `ggml.canary-1b-v2@q4_k_m` | 2.14% | 3.93% | 1.84x |
-| 18 | `ggml.whisper-large-v3-turbo@q8_0` | 2.45% | 4.55% | 1.86x |
-| 19 | `fluid.parakeet-unified@fp16` | 1.82% | 3.39% | 1.86x |
+| 15 | `mlx.whisper-large-v3-turbo` | 2.48% | 4.55% | 1.84x |
+| 16 | `ggml.canary-1b-v2@q4_k_m` | 2.14% | 3.93% | 1.84x |
+| 17 | `fluid.parakeet-unified@int8` | 1.83% | 3.38% | 1.84x |
+| 18 | `fluid.parakeet-unified@fp16` | 1.82% | 3.38% | 1.86x |
+| 19 | `ggml.whisper-large-v3-turbo@q8_0` | 2.45% | 4.55% | 1.86x |
 | 20 | `fluid.parakeet-unified@stream-2080` | 1.95% | 3.65% | 1.87x |
 | 21 | `ggml.whisper-large-v3-turbo@q4_k_m` | 2.50% | 4.69% | 1.87x |
 | 22 | `apple.dictation` on macOS 26.7.0 | 8.38% | 15.72% | 1.88x |

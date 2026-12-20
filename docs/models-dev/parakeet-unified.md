@@ -4,7 +4,7 @@
 > FLEURS test sets. Use these numbers as a guide: results on your Mac and with
 > your own recordings can differ.
 
-NVIDIA's Parakeet Unified 0.6B, English only. One of the fastest models measured, and on LibriSpeech the most accurate English model that uses under 1 GB of memory. On FLEURS English `ggml.cohere-transcribe-2.0-nano@q8_0`, at 0.73 GB, is 0.24 points better.
+NVIDIA's Parakeet Unified 0.6B, English only. One of the fastest models measured, and on LibriSpeech the most accurate English model that uses under 1 GB of memory. On FLEURS English `ggml.cohere-transcribe-2.0-nano@q8_0`, at 0.73 GB, is 0.25 points better.
 
 ## Measurements
 
@@ -20,7 +20,9 @@ The two Core ML precisions give the same accuracy and speed; fp16 only uses 583 
 
 ## When to choose it
 
-English where speed matters. For the best English accuracy, `ggml.cohere-transcribe-2.0@q8_0` is 1.24 points better on FLEURS English and 0.17 to 0.42 points better on LibriSpeech, at about a quarter of the speed and 3.7 times the memory (Cohere measured 2026-12-13; this row re-run on FluidAudio 0.18.6 on 2026-12-12: 4.90 on FLEURS, 1.84 and 3.37 on LibriSpeech, 147-199x). The nano build, `ggml.cohere-transcribe-2.0-nano@q8_0`, uses about the same memory as `@int8`; it is 0.24 points better on FLEURS and 0.12 to 0.37 points worse on LibriSpeech, at about two thirds of the speed.
+English where speed matters. For the best English accuracy, `ggml.cohere-transcribe-2.0@q8_0` is 1.25 points better on FLEURS English and 0.16 to 0.43 points better on LibriSpeech, at about a quarter of the speed and 3.7 times the memory (Cohere measured 2026-12-13; this row re-run on FluidAudio 0.18.8 and macOS 27.3 on 2026-12-20: 4.91 on FLEURS, 1.83 and 3.38 on LibriSpeech, 159-216x). The nano build, `ggml.cohere-transcribe-2.0-nano@q8_0`, uses about the same memory as `@int8`; it is 0.25 points better on FLEURS and 0.13 to 0.36 points worse on LibriSpeech, at about two thirds of the speed.
+
+FluidAudio 0.18.8 made both Core ML builds 6 to 9 percent faster on files, by computing part of each decoding step once instead of at every step. Accuracy moved by at most 0.02 points. Streaming speed is unchanged.
 
 ## Limits
 

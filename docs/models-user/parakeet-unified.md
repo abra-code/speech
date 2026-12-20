@@ -5,7 +5,7 @@ NVIDIA's English-only Parakeet. One of the fastest models offered here, and amon
 | | |
 | --- | --- |
 | **Best for** | English, in bulk, quickly |
-| **Speed** | 90 to 170 times real time, so an hour takes well under a minute |
+| **Speed** | 90 to 215 times real time, so an hour takes well under a minute |
 | **Memory** | 0.7 GB |
 | **Live typing** | Yes |
 | **Subtitles** | Yes |
