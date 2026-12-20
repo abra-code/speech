@@ -1,9 +1,9 @@
 # Produced by:
 #   tool: speech 0.3.0
 #   machine: Apple M5
-#   macos: 27.2.1
-#   apple-speech: bundled with macOS 27.2.1
-#   fluidaudio: 0.18.7
+#   macos: 27.3.0
+#   apple-speech: bundled with macOS 27.3.0
+#   fluidaudio: 0.18.8
 #   transcribe.cpp: 0.6.0
 #
 # models.catalog.tsv - the model inventory. Format: docs/catalog.md.
