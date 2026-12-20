@@ -1,7 +1,7 @@
 # Nemotron Unified
 
-> Measured on an Apple M5 with macOS 27.2.1 in December 2026, over the full
-> FLEURS and LibriSpeech test sets and the continuous FLEURS and LibriSpeech
+> Measured on an Apple M5 with macOS 27.2.1 and 27.3 in December 2026, over the
+> full FLEURS and LibriSpeech test sets and the continuous FLEURS and LibriSpeech
 > passages. Use these numbers as a guide: results on your Mac and with your own
 > recordings can differ.
 
@@ -9,19 +9,19 @@ NVIDIA's `nemotron-labs-unified-asr-0.6b`: the Parakeet Unified architecture tra
 
 ## Measurements
 
-Full FLEURS test sets and LibriSpeech, 2026-12-12 and 13, speech 0.2.1 (FluidAudio 0.18.6, transcribe.cpp 0.6.0). Word error rate (WER) in percent, lower is better; speed in multiples of real time.
+Full FLEURS test sets and LibriSpeech, 2026-12-12 and 13, speech 0.2.1 (FluidAudio 0.18.6, transcribe.cpp 0.6.0); the two `fluid.nemotron-unified` rows measured again on 2026-12-20 with FluidAudio 0.18.8 on macOS 27.3. Word error rate (WER) in percent, lower is better; speed in multiples of real time.
 
 | row | en | pl | de | es | fr | test-clean | test-other | speed | memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `fluid.nemotron-unified@int8` | 5.39 | 7.33 | 5.47 | 3.53 | 6.51 | 2.03 | 3.57 | 129-183x | 0.71 GB |
-| `fluid.nemotron-unified@fp16` | 5.36 | 7.23 | 5.41 | 3.53 | 6.41 | 2.01 | 3.52 | 125-178x | 1.30 GB |
+| `fluid.nemotron-unified@int8` | 5.37 | 7.42 | 5.49 | 3.51 | 6.47 | 2.02 | 3.56 | 126-178x | 0.71 GB |
+| `fluid.nemotron-unified@fp16` | 5.41 | 7.27 | 5.46 | 3.50 | 6.48 | 2.01 | 3.54 | 123-175x | 1.29-1.30 GB |
 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 5.36 | 7.20 | 5.28 | 3.38 | 6.24 | 1.95 | 3.46 | 79-101x | 0.96-1.00 GB |
 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 5.36 | 7.55 | 5.48 | 3.39 | 6.75 | 1.96 | 3.56 | 82-96x | 0.71-0.74 GB |
 | `fluid.parakeet-v3@int8` | 5.94 | 7.75 | 5.56 | 4.68 | 6.44 | 2.24 | 4.07 | | 0.57 GB |
 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 4.66 | 5.76 | 3.99 | 2.91 | 5.01 | 1.96 | 3.74 | 103-134x | 0.71-0.75 GB |
 | Apple | 8.00 | 13.16 | 6.51 | 4.55 | 7.48 | 2.33 | 4.91 | | |
 
-The two Core ML precisions are within 0.1 points of each other; fp16 uses 0.59 GB more memory for it. The ggml `@q8_0` build is up to 0.2 points more accurate than fp16 at about half the speed. The ggml `@q4_k_m` build saves 0.25 GB against `@q8_0` but loses 0.2 to 0.5 points in Polish, German and French; against `@int8`, in the same memory and at about half the speed, it is ahead in Spanish and behind in Polish and French. Against Parakeet v3's Core ML build, `@int8` is 0.1 to 1.2 points more accurate in English, Polish, German and Spanish and level in French. The nano build of Cohere Transcribe 2.0, in about the same memory, is 0.6 to 1.6 points more accurate in all five languages at two thirds of the speed, but it covers 14 languages, not 25. Apple's Polish is dictation, which is all macOS has for Polish.
+The two Core ML precisions are within 0.05 points of each other except in Polish, where fp16 is 0.15 points better; fp16 uses 0.59 GB more memory. The ggml `@q8_0` build is up to a quarter point more accurate than fp16 at about half the speed. The ggml `@q4_k_m` build saves 0.25 GB against `@q8_0` but loses 0.2 to 0.5 points in Polish, German and French; against `@int8`, in the same memory and at about half the speed, it is ahead in Spanish and behind in Polish and French. Against Parakeet v3's Core ML build, `@int8` is 0.1 to 1.2 points more accurate in English, Polish, German and Spanish and level in French. The nano build of Cohere Transcribe 2.0, in about the same memory, is 0.6 to 1.7 points more accurate in all five languages at two thirds of the speed, but it covers 14 languages, not 25. Apple's Polish is dictation, which is all macOS has for Polish.
 
 The `@stream-*` rows were measured live only.
 

@@ -36,10 +36,10 @@ columns mean and what is missing from them.
 | 16 | `ggml.cohere-transcribe-2.0-nano@q8_0` | 1.96% | 0.65% | 107.4x | 750 MB |
 | 17 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 1.96% | 0.54% | 84.0x | 741 MB |
 | 18 | `mlx.cohere-transcribe-2.0-nano@8bit` | 1.96% | 0.65% | 105.8x | 864 MB |
-| 19 | `fluid.nemotron-unified@fp16` | 2.01% | 0.59% | 133.0x | 1.30 GB |
+| 19 | `fluid.nemotron-unified@fp16` | 2.01% | 0.59% | 129.3x | 1.30 GB |
 | 20 | `ggml.qwen3-asr-1.7b@q4_k_m` | 2.01% | 0.65% | 18.3x | 1.73 GB |
-| 21 | `fluid.parakeet-unified@stream-1120` | 2.02% | 0.63% | 35.7x | 663 MB |
-| 22 | `fluid.nemotron-unified@int8` | 2.03% | 0.59% | 136.8x | 709 MB |
+| 21 | `fluid.nemotron-unified@int8` | 2.02% | 0.59% | 133.6x | 708 MB |
+| 22 | `fluid.parakeet-unified@stream-1120` | 2.02% | 0.63% | 35.7x | 663 MB |
 | 23 | `mlx.qwen3-asr-1.7b@4bit` | 2.06% | 0.73% | 16.8x | 3.16 GB |
 | 24 | `mlx.parakeet-tdt-0.6b-v3` | 2.13% | 0.62% | 127.7x | 3.93 GB |
 | 25 | `ggml.canary-1b-v2@q4_k_m` | 2.14% | 0.67% | 53.8x | 941 MB |
@@ -85,9 +85,9 @@ columns mean and what is missing from them.
 | 9 | `fluid.parakeet-unified@fp16` | 3.38% | 1.21% | 153.3x | 1.30 GB |
 | 10 | `fluid.parakeet-unified@int8` | 3.38% | 1.21% | 159.0x | 717 MB |
 | 11 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 3.46% | 1.22% | 84.5x | 984 MB |
-| 12 | `fluid.nemotron-unified@fp16` | 3.52% | 1.26% | 125.2x | 1.30 GB |
-| 13 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 3.56% | 1.28% | 81.6x | 724 MB |
-| 14 | `fluid.nemotron-unified@int8` | 3.57% | 1.29% | 129.4x | 709 MB |
+| 12 | `fluid.nemotron-unified@fp16` | 3.54% | 1.28% | 123.2x | 1.30 GB |
+| 13 | `fluid.nemotron-unified@int8` | 3.56% | 1.29% | 125.8x | 709 MB |
+| 14 | `ggml.nemotron-labs-unified-asr-0.6b@q4_k_m` | 3.56% | 1.28% | 81.6x | 724 MB |
 | 15 | `fluid.parakeet-unified@stream-2080` | 3.65% | 1.35% | 68.9x | 669 MB |
 | 16 | `mlx.qwen3-asr-1.7b@8bit` | 3.69% | 1.44% | 11.8x | 4.14 GB |
 | 17 | `ggml.qwen3-asr-1.7b@q8_0` | 3.70% | 1.42% | 13.5x | 2.59 GB |
@@ -137,11 +137,11 @@ double and still be nowhere near the top of the test-other table.
 
 | # | Model | clean WER | other WER | other / clean |
 | --- | --- | --- | --- | --- |
-| 1 | `fluid.nemotron-unified@fp16` | 2.01% | 3.52% | 1.75x |
-| 2 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 2.63% | 4.63% | 1.76x |
+| 1 | `ggml.gigaam-multilingual-v2-e2e-rnnt@q8_0` | 2.63% | 4.63% | 1.76x |
+| 2 | `fluid.nemotron-unified@fp16` | 2.01% | 3.54% | 1.76x |
 | 3 | `ggml.parakeet-tdt-0.6b-v3@q8_0` | 2.15% | 3.79% | 1.76x |
-| 4 | `fluid.nemotron-unified@int8` | 2.03% | 3.57% | 1.76x |
-| 5 | `ggml.cohere-transcribe-2.0@q8_0` | 1.67% | 2.95% | 1.77x |
+| 4 | `ggml.cohere-transcribe-2.0@q8_0` | 1.67% | 2.95% | 1.77x |
+| 5 | `fluid.nemotron-unified@int8` | 2.02% | 3.56% | 1.77x |
 | 6 | `mlx.cohere-transcribe-2.0@8bit` | 1.67% | 2.95% | 1.77x |
 | 7 | `ggml.nemotron-labs-unified-asr-0.6b@q8_0` | 1.95% | 3.46% | 1.77x |
 | 8 | `ggml.cohere-transcribe-2.0@q4_k_m` | 1.68% | 2.98% | 1.78x |

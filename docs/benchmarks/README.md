@@ -36,7 +36,7 @@ property of the model and the speed as a property of this machine.
 | Memory | 25.77 GB |
 | macOS | 26.6.2 / 26.7.0 / 27.0.0 / 27.0.1 / 27.2.0 / 27.2.1 / 27.3.0 |
 | Measured | 2026-09-08 to 2026-12-20 |
-| Cells | 618 model-corpus pairs |
+| Cells | 632 model-corpus pairs |
 | `speech` | speech 0.3.0 |
 | Apple Speech | bundled with macOS 27.3.0 |
 | FluidAudio | 0.18.8 |

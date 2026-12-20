@@ -5,7 +5,7 @@ NVIDIA's model for 25 European languages, built for live typing as well as files
 | | |
 | --- | --- |
 | **Best for** | Live typing in European languages |
-| **Speed** | 130 to 180 times real time on files, so an hour takes well under a minute |
+| **Speed** | 125 to 180 times real time on files, so an hour takes well under a minute |
 | **Memory** | 0.7 GB, up to 1.3 GB for the largest version |
 | **Download** | 0.5 to 0.75 GB per version, 1.2 GB for the largest |
 | **Live typing** | Yes - words appear within 2 to 4 seconds |
@@ -34,7 +34,7 @@ On finished recordings of read sentences, and on [LibriSpeech](https://openslr.o
 | Files | Nemotron Unified | Built into macOS |
 | --- | --- | --- |
 | English | 5.4% | 8.0% |
-| Polish | 7.3% | 13.2% |
+| Polish | 7.4% | 13.2% |
 | German | 5.5% | 6.5% |
 | Spanish | 3.5% | 4.6% |
 | French | 6.5% | 7.5% |
