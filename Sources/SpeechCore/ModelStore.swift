@@ -205,6 +205,10 @@ public struct ModelStore: Sendable {
         return dir
     }
 
+    /// Name prefix of what an adoption keeps in a row only while it runs: a
+    /// staged copy, or a replaced entry on its way out.
+    static let adoptionStagingPrefix = ".adopting-"
+
     /// Takes ownership of a download some other component placed elsewhere, by
     /// moving the named entries into the row. Call between `beginInstall` and
     /// `finishInstall`.
@@ -260,22 +264,47 @@ public struct ModelStore: Sendable {
                 "refusing to adopt '\(spec.catalogID)' from \(source.path),"
                 + " which is inside the models directory")
         }
+        // What an adoption that did not finish left.
+        for leftover in (try? fm.contentsOfDirectory(atPath: destination.path)) ?? []
+        where leftover.hasPrefix(Self.adoptionStagingPrefix) {
+            try? fm.removeItem(at: destination.appendingPathComponent(leftover))
+        }
         for name in wanted.sorted() {
             let from = source.appendingPathComponent(name)
             guard fm.fileExists(atPath: from.path) else { continue }
             let to = destination.appendingPathComponent(name)
+            let staged = destination.appendingPathComponent(
+                Self.adoptionStagingPrefix + UUID().uuidString)
             do {
                 // A retried install finds the last attempt's files already
-                // here. Replacing is right: the source is the fresher download,
-                // and `moveItem` onto an existing path fails rather than
-                // merging.
-                if fm.fileExists(atPath: to.path) {
-                    try fm.removeItem(at: to)
+                // here. Replacing is right: the source is the fresher download.
+                // It happens in one step, so an interruption leaves the old
+                // entry or the new one, never neither.
+                var moved = false
+                if !preexisting.contains(name) {
+                    do {
+                        // The old entry goes aside in the row, not into the
+                        // cache: half removed there, it would pass for a
+                        // download on the next attempt and be adopted.
+                        try replaceItemAtomically(at: to, with: from, aside: staged)
+                        moved = true
+                    } catch let error as POSIXError where error.code == .EXDEV {
+                        // Another volume: copied below, then removed there.
+                    }
                 }
-                if preexisting.contains(name) {
-                    try fm.copyItem(at: from, to: to)
-                } else {
-                    try fm.moveItem(at: from, to: to)
+                if !moved {
+                    // Copied beside its destination first: a copy takes time,
+                    // and the destination must not be half of one meanwhile.
+                    do {
+                        try fm.copyItem(at: from, to: staged)
+                        try replaceItemAtomically(at: to, with: staged)
+                    } catch {
+                        try? fm.removeItem(at: staged)
+                        throw error
+                    }
+                    if !preexisting.contains(name) {
+                        try fm.removeItem(at: from)
+                    }
                 }
             } catch {
                 throw SpeechError.runtime(

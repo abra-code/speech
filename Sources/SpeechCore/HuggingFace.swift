@@ -347,6 +347,49 @@ public func replaceFileAtomically(at destination: URL, with source: URL) throws 
     }
 }
 
+/// Put `source` at `destination` in one step, whether each is a file or a
+/// folder (a compiled model is a folder). rename(2) cannot replace a folder
+/// that is not empty, or a folder with a file, so in those cases the two names
+/// are exchanged, which is one step too, and what `destination` held before is
+/// then removed. At no moment is `destination` missing, which it was between a
+/// removal and a move. Both must be on the same volume; EXDEV is thrown when
+/// they are not.
+///
+/// Removing a folder takes time, and one interrupted half way must not pass for
+/// the source. When `source` is a name others look at, give an unused `aside`
+/// on the same volume: the old content is renamed to it before it is removed.
+///
+/// On a volume whose file system cannot exchange names (renamex_np answers
+/// ENOTSUP) the destination is removed and the source moved, as before.
+public func replaceItemAtomically(
+    at destination: URL, with source: URL, aside: URL? = nil
+) throws {
+    // 0: renamed. -1: exchanged, the old content is now at `source`. Else the
+    // errno of the failed call, read right after it.
+    let result = source.withUnsafeFileSystemRepresentation { from in
+        destination.withUnsafeFileSystemRepresentation { to -> Int32 in
+            guard let from, let to else { return EIO }
+            if rename(from, to) == 0 { return 0 }
+            let renameError = errno
+            guard [ENOTEMPTY, EEXIST, EISDIR, ENOTDIR].contains(renameError) else {
+                return renameError
+            }
+            return renamex_np(from, to, UInt32(RENAME_SWAP)) == 0 ? -1 : errno
+        }
+    }
+    if result == -1 {
+        if let aside {
+            try FileManager.default.moveItem(at: source, to: aside)
+        }
+        try FileManager.default.removeItem(at: aside ?? source)
+    } else if result == ENOTSUP {
+        try FileManager.default.removeItem(at: destination)
+        try replaceFileAtomically(at: destination, with: source)
+    } else if result != 0 {
+        throw POSIXError(POSIXErrorCode(rawValue: result) ?? .EIO)
+    }
+}
+
 /// A single resumable HTTP transfer to a file.
 ///
 /// `URLSessionDataTask` plus a `FileHandle` rather than `URLSessionDownloadTask`

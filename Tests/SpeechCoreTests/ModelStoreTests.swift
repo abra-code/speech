@@ -416,6 +416,158 @@ struct ModelStoreTests {
         #expect(landed == Data(repeating: 0x42, count: 16))
     }
 
+    @Test("a retried adoption replaces a folder that is not empty, and a file with a folder")
+    func adoptReplacesFolders() throws {
+        let (store, root) = try makeStore()
+        // A compiled model is a folder; so are both entries here.
+        let cache = try makeCache(["weights.mlmodelc/model.bin", "vocab.mlmodelc/words.bin"])
+        defer { Fixtures.cleanUp(root); Fixtures.cleanUp(cache) }
+        let spec = try spec("fluid.canary-1b-v2@int4", root)
+        let fm = FileManager.default
+
+        let row = try store.beginInstall(spec)
+        // The last attempt left a folder with another file in it, and a plain
+        // file where a folder belongs. rename(2) refuses both.
+        let staleFolder = row.appendingPathComponent("weights.mlmodelc")
+        try fm.createDirectory(at: staleFolder, withIntermediateDirectories: true)
+        try Data(repeating: 0x00, count: 4).write(to: staleFolder.appendingPathComponent("stale.bin"))
+        try Data(repeating: 0x00, count: 4).write(to: row.appendingPathComponent("vocab.mlmodelc"))
+
+        try store.adopt(
+            spec, from: cache, wanted: ["weights.mlmodelc", "vocab.mlmodelc"],
+            leaving: ["vocab.mlmodelc"])
+
+        #expect(try Data(contentsOf: staleFolder.appendingPathComponent("model.bin"))
+            == Data(repeating: 0x42, count: 16))
+        #expect(!fm.fileExists(atPath: staleFolder.appendingPathComponent("stale.bin").path))
+        #expect(try Data(contentsOf: row.appendingPathComponent("vocab.mlmodelc/words.bin"))
+            == Data(repeating: 0x42, count: 16))
+        // Moved out of the cache, with nothing of the stale entry left there;
+        // the entry that predates the download is still in place.
+        #expect(!fm.fileExists(atPath: cache.appendingPathComponent("weights.mlmodelc").path))
+        #expect(fm.fileExists(atPath: cache.appendingPathComponent("vocab.mlmodelc/words.bin").path))
+        // No staged copy is left in the row.
+        let staged = try fm.contentsOfDirectory(atPath: row.path)
+            .filter { $0.hasPrefix(ModelStore.adoptionStagingPrefix) }
+        #expect(staged.isEmpty)
+    }
+
+    @Test("a replaced folder that cannot be removed is not left in the cache")
+    func adoptKeepsTheOldEntryOutOfTheCache() throws {
+        let (store, root) = try makeStore()
+        let cache = try makeCache(["weights.mlmodelc/model.bin"])
+        let spec = try spec("fluid.canary-1b-v2@int4", root)
+        let fm = FileManager.default
+
+        let row = try store.beginInstall(spec)
+        // A folder without write permission keeps its content, so the removal
+        // of the old entry stops half way, as an interruption would.
+        let entry = row.appendingPathComponent("weights.mlmodelc")
+        let locked = entry.appendingPathComponent("locked")
+        try fm.createDirectory(at: locked, withIntermediateDirectories: true)
+        try Data(repeating: 0x00, count: 4).write(to: locked.appendingPathComponent("stale.bin"))
+        try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked.path)
+        defer {
+            for parent in [row, cache] {
+                for name in (try? fm.contentsOfDirectory(atPath: parent.path)) ?? [] {
+                    try? fm.setAttributes(
+                        [.posixPermissions: 0o755],
+                        ofItemAtPath: parent.appendingPathComponent(name + "/locked").path)
+                }
+            }
+            Fixtures.cleanUp(root); Fixtures.cleanUp(cache)
+        }
+
+        #expect(throws: SpeechError.self) {
+            try store.adopt(spec, from: cache, wanted: ["weights.mlmodelc"], leaving: [])
+        }
+        // The new entry is in place. In the cache the old one would be taken
+        // for a download by the next attempt, and copied over the new one.
+        #expect(fm.fileExists(atPath: entry.appendingPathComponent("model.bin").path))
+        #expect(!fm.fileExists(atPath: cache.appendingPathComponent("weights.mlmodelc").path))
+    }
+
+    @Test("adoption clears a copy staged by an attempt that did not finish")
+    func adoptClearsStagedLeftovers() throws {
+        let (store, root) = try makeStore()
+        let cache = try makeCache(["weights.mlmodelc"])
+        defer { Fixtures.cleanUp(root); Fixtures.cleanUp(cache) }
+        let spec = try spec("fluid.canary-1b-v2@int4", root)
+        let fm = FileManager.default
+
+        let row = try store.beginInstall(spec)
+        let leftover = row.appendingPathComponent(ModelStore.adoptionStagingPrefix + "interrupted")
+        try Data(repeating: 0x00, count: 4).write(to: leftover)
+        try store.adopt(spec, from: cache, wanted: ["weights.mlmodelc"], leaving: [])
+        #expect(!fm.fileExists(atPath: leftover.path))
+        #expect(fm.fileExists(atPath: row.appendingPathComponent("weights.mlmodelc").path))
+    }
+
+    @Test("replacing in one step: file or folder over file, folder or nothing")
+    func replaceItemAtomicallyCases() throws {
+        let fm = FileManager.default
+        let scratch = fm.temporaryDirectory.appendingPathComponent("replace-\(UUID().uuidString)")
+        try fm.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { Fixtures.cleanUp(scratch) }
+        func file(_ name: String, _ byte: UInt8) throws -> URL {
+            let url = scratch.appendingPathComponent(name)
+            try Data(repeating: byte, count: 8).write(to: url)
+            return url
+        }
+        func folder(_ name: String, _ byte: UInt8) throws -> URL {
+            let url = scratch.appendingPathComponent(name)
+            try fm.createDirectory(at: url, withIntermediateDirectories: true)
+            try Data(repeating: byte, count: 8).write(to: url.appendingPathComponent("inside"))
+            return url
+        }
+        func byte(_ url: URL) -> UInt8? {
+            var isFolder: ObjCBool = false
+            guard fm.fileExists(atPath: url.path, isDirectory: &isFolder) else { return nil }
+            let data = try? Data(contentsOf: isFolder.boolValue ? url.appendingPathComponent("inside") : url)
+            return data?.first
+        }
+
+        // Nothing there yet
+        var source = try file("s0", 1)
+        var destination = scratch.appendingPathComponent("d0")
+        try replaceItemAtomically(at: destination, with: source)
+        #expect(byte(destination) == 1 && !fm.fileExists(atPath: source.path))
+        // File over file
+        source = try file("s1", 2)
+        destination = try file("d1", 9)
+        try replaceItemAtomically(at: destination, with: source)
+        #expect(byte(destination) == 2 && !fm.fileExists(atPath: source.path))
+        // Folder over a folder that is not empty
+        source = try folder("s2", 3)
+        destination = try folder("d2", 9)
+        try Data().write(to: destination.appendingPathComponent("extra"))
+        try replaceItemAtomically(at: destination, with: source)
+        #expect(byte(destination) == 3 && !fm.fileExists(atPath: source.path))
+        #expect(!fm.fileExists(atPath: destination.appendingPathComponent("extra").path))
+        // Folder over file, and file over folder
+        source = try folder("s3", 4)
+        destination = try file("d3", 9)
+        try replaceItemAtomically(at: destination, with: source)
+        #expect(byte(destination) == 4 && !fm.fileExists(atPath: source.path))
+        source = try file("s4", 5)
+        destination = try folder("d4", 9)
+        try replaceItemAtomically(at: destination, with: source)
+        #expect(byte(destination) == 5 && !fm.fileExists(atPath: source.path))
+        // A folder over a link to a folder: the link goes, its target stays
+        source = try folder("s6", 6)
+        let target = try folder("t6", 9)
+        destination = scratch.appendingPathComponent("d6")
+        try fm.createSymbolicLink(at: destination, withDestinationURL: target)
+        try replaceItemAtomically(at: destination, with: source)
+        #expect(byte(destination) == 6 && byte(target) == 9 && !fm.fileExists(atPath: source.path))
+        // A source that is not there fails and leaves the destination alone
+        destination = try file("d5", 9)
+        #expect(throws: (any Error).self) {
+            try replaceItemAtomically(at: destination, with: scratch.appendingPathComponent("missing"))
+        }
+        #expect(byte(destination) == 9)
+    }
+
     @Test("adoption refuses a source inside the store")
     func adoptRefusesSelfAdoption() throws {
         let (store, root) = try makeStore()
