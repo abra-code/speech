@@ -141,6 +141,11 @@ public enum HuggingFace {
 
     // MARK: - Listing
 
+    /// The most bytes of a listing reply that are read. A listing is a few
+    /// hundred bytes for each file of a repository; a reply past this is not
+    /// one, and reading it whole would let a server fill memory.
+    static let maximumListingBytes = 8 << 20
+
     /// The repository's files and their sizes.
     ///
     /// Used for the catalog's size column and to know a download's total before
@@ -160,14 +165,43 @@ public enum HuggingFace {
                 "\(url.absoluteString) redirected to \(target.absoluteString),"
                 + " which is not https; the redirect was not followed")
         }
+        let tooLarge = SpeechError.runtime(
+            "\(url.absoluteString) answered with more than \(maximumListingBytes) bytes,"
+            + " which is not a repository listing; the reply was not used")
         do {
-            (data, response) = try await session.data(from: url, delegate: redirects)
+            // Read as it arrives, so that a reply of any length is refused at
+            // the limit and not after it has all been taken into memory.
+            let (stream, head) = try await session.bytes(from: url, delegate: redirects)
+            var received = Data()
+            if let http = head as? HTTPURLResponse, (200..<300).contains(http.statusCode) {
+                if head.expectedContentLength > Int64(maximumListingBytes) {
+                    stream.task.cancel()
+                    throw tooLarge
+                }
+                for try await byte in stream {
+                    if received.count == maximumListingBytes {
+                        stream.task.cancel()
+                        throw tooLarge
+                    }
+                    received.append(byte)
+                }
+            } else {
+                // Refused below by its status, whatever the length of its body.
+                stream.task.cancel()
+            }
+            // A canceled task can end the stream early with no error.
+            try Task.checkCancellation()
+            (data, response) = (received, head)
+        } catch let error as SpeechError {
+            throw error
         } catch where redirects.refusedTarget != nil {
             // The guard cancelled the task after refusing the redirect.
             throw redirectRefused(redirects.refusedTarget!)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
+            // The stream can also report a cancel as an unknown error.
+            if Task.isCancelled { throw CancellationError() }
             let nsError = error as NSError
             if nsError.domain == NSURLErrorDomain, nsError.code == NSURLErrorCancelled {
                 throw CancellationError()

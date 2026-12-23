@@ -20,6 +20,10 @@ final class StubOrigin: URLProtocol, @unchecked Sendable {
         /// Answer a request for any other URL with a 302 to this one, as
         /// Hugging Face sends a download to its storage hosts.
         var redirectTo: URL? = nil
+        /// Send no Content-Length, as a server that streams its answer does.
+        var omitLength = false
+        /// Send `body` with a forced `status`, which otherwise has none.
+        var bodyWithStatus = false
     }
 
     private static let lock = NSLock()
@@ -65,7 +69,7 @@ final class StubOrigin: URLProtocol, @unchecked Sendable {
 
         if let forced = response.status {
             status = forced
-            body = Data()
+            if !response.bodyWithStatus { body = Data() }
         } else if start > 0, !response.ignoreRange {
             guard start < response.body.count else {
                 send(status: 416, headers: [:], body: Data())
@@ -76,7 +80,9 @@ final class StubOrigin: URLProtocol, @unchecked Sendable {
             headers["Content-Range"] =
                 "bytes \(start)-\(response.body.count - 1)/\(response.body.count)"
         }
-        headers["Content-Length"] = String(body.count)
+        if !response.omitLength {
+            headers["Content-Length"] = String(body.count)
+        }
         send(status: status, headers: headers, body: body)
     }
 
@@ -337,6 +343,67 @@ struct ResumableDownloadTests {
             #expect(error?.message.contains("which is not https") == true)
             #expect(!FileManager.default.fileExists(atPath: destination.path))
             #expect(!StubOrigin.recorded.contains { $0.url?.scheme == "http" })
+        }
+    }
+
+    @Test("a repository listing past the size limit is refused, with or without a declared length")
+    func treeSizeLimit() async throws {
+        try await Self.withScratch { _ in
+            let session = URLSession(configuration: StubOrigin.configuration())
+            let entry = #"{"type":"file","path":"model.gguf","size":7}"#
+            // JSON allows spaces before the closing bracket, so padding reaches an exact size.
+            func listing(of count: Int) -> Data {
+                Data(("[" + entry + String(repeating: " ", count: count - entry.utf8.count - 2) + "]").utf8)
+            }
+            let limit = HuggingFace.maximumListingBytes
+            for omitLength in [false, true] {
+                StubOrigin.serve(.init(body: listing(of: limit), omitLength: omitLength))
+                let files = try await HuggingFace.tree(repo: "org/repo", session: session)
+                #expect(files.map(\.path) == ["model.gguf"])
+
+                StubOrigin.serve(.init(body: listing(of: limit + 1), omitLength: omitLength))
+                let error = await #expect(throws: SpeechError.self) {
+                    _ = try await HuggingFace.tree(repo: "org/repo", session: session)
+                }
+                #expect(error?.message.contains("more than \(limit) bytes") == true)
+            }
+        }
+    }
+
+    @Test("a refused listing is described by its status even when its body is past the size limit")
+    func treeRefusalWithLargeBody() async throws {
+        try await Self.withScratch { _ in
+            let session = URLSession(configuration: StubOrigin.configuration())
+            let body = Data(count: HuggingFace.maximumListingBytes + 1)
+            for omitLength in [false, true] {
+                StubOrigin.serve(.init(body: body, status: 503, omitLength: omitLength, bodyWithStatus: true))
+                let error = await #expect(throws: SpeechError.self) {
+                    _ = try await HuggingFace.tree(repo: "org/repo", session: session)
+                }
+                #expect(error?.message == HuggingFace.refusal(status: 503, repo: "org/repo"))
+            }
+        }
+    }
+
+    /// A cancel can end the reply's stream early, with no error or with an
+    /// unknown one. When it does depends on timing, hence the repeats.
+    @Test("a canceled listing is reported as canceled, not as a bad reply")
+    func treeCancel() async throws {
+        try await Self.withScratch { _ in
+            let session = URLSession(configuration: StubOrigin.configuration())
+            let listing = Data(("[" + String(repeating: " ", count: 60_000) + "]").utf8)
+            StubOrigin.serve(.init(body: listing))
+            for attempt in 0..<500 {
+                let task = Task { try await HuggingFace.tree(repo: "org/repo", session: session) }
+                try await Task.sleep(for: .microseconds(attempt * 7))
+                task.cancel()
+                do {
+                    _ = try await task.value
+                } catch is CancellationError {
+                } catch {
+                    Issue.record("\(error)")
+                }
+            }
         }
     }
 

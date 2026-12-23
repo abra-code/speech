@@ -75,6 +75,53 @@ struct CatalogDataTests {
         #expect(model.problem() == nil)
     }
 
+    @Test("a catalog file past the size limit is skipped whole; one at the limit loads")
+    func fileSizeLimit() throws {
+        let limit = LoadedCatalog.maximumFileBytes
+        let document = Self.document(Self.whisper)
+        // JSON allows spaces after the document, so padding reaches an exact size.
+        func padded(to count: Int) -> String {
+            document + String(repeating: " ", count: count - document.utf8.count)
+        }
+        let builtin = try Self.directory(["a.json": padded(to: limit)])
+        let user = try Self.directory(["big.json": padded(to: limit + 1)])
+        defer {
+            try? FileManager.default.removeItem(at: builtin)
+            try? FileManager.default.removeItem(at: user)
+        }
+        let catalog = try LoadedCatalog.load(builtin: builtin, user: user)
+        #expect(catalog.models.map(\.key) == ["ggml.whisper"])
+        #expect(catalog.origins["ggml.whisper"]?.lastPathComponent == "a.json")
+        #expect(catalog.problems.count == 1)
+        #expect(catalog.problems.first?.hasPrefix("big.json: larger than \(limit) bytes") == true)
+    }
+
+    /// Opening a named pipe waits for a writer, which would hang every command
+    /// that loads the catalog.
+    @Test("a pipe, a folder and an unreadable file are skipped; a link to a file loads", .timeLimit(.minutes(1)))
+    func unreadableFiles() throws {
+        let builtin = try Self.directory(["a.json": Self.document(Self.whisper)])
+        let user = try Self.directory(["target.txt": Self.document(Self.whisper)])
+        defer {
+            try? FileManager.default.removeItem(at: builtin)
+            try? FileManager.default.removeItem(at: user)
+        }
+        #expect(mkfifo(user.appendingPathComponent("a-pipe.json").path, 0o600) == 0)
+        try FileManager.default.createDirectory(
+            at: user.appendingPathComponent("b-folder.json"), withIntermediateDirectories: false)
+        #expect(FileManager.default.createFile(
+            atPath: user.appendingPathComponent("c-locked.json").path,
+            contents: Data("{}".utf8), attributes: [.posixPermissions: 0]))
+        try FileManager.default.createSymbolicLink(
+            at: user.appendingPathComponent("d-link.json"),
+            withDestinationURL: user.appendingPathComponent("target.txt"))
+        let catalog = try LoadedCatalog.load(builtin: builtin, user: user)
+        #expect(catalog.problems == ["a-pipe.json", "b-folder.json", "c-locked.json"].map {
+            "\($0): not a file that can be read; the whole file is skipped"
+        })
+        #expect(catalog.origins["ggml.whisper"]?.lastPathComponent == "d-link.json")
+    }
+
     /// A misspelled key in a hand-edited file is the likeliest mistake, and
     /// ignoring it would be a model that claims every language.
     @Test("an unknown field costs its entry and names the field; the rest loads")

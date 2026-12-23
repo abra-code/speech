@@ -634,12 +634,32 @@ public struct LoadedCatalog: Sendable {
         return catalog
     }
 
+    /// The most bytes of one catalog file that are read. The built-in files
+    /// are a few kilobytes each.
+    static let maximumFileBytes = 4 << 20
+
     /// The valid entries of one file; everything else becomes a problem.
     private mutating func read(_ file: URL) -> [CatalogModel] {
         let name = file.lastPathComponent
         let document: CatalogDocument
         do {
-            let data = try Data(contentsOf: file)
+            // Checked before the open, which on a named pipe would wait for a writer.
+            let values = try file.resolvingSymlinksInPath()
+                .resourceValues(forKeys: [.isRegularFileKey, .isReadableKey])
+            guard values.isRegularFile == true, values.isReadable == true else {
+                problems.append("\(name): not a file that can be read; the whole file is skipped")
+                return []
+            }
+            let handle = try FileHandle(forReadingFrom: file)
+            defer { try? handle.close() }
+            // One byte past the limit tells a file at the limit from a larger
+            // one without reading the larger one whole.
+            let data = try handle.read(upToCount: Self.maximumFileBytes + 1) ?? Data()
+            guard data.count <= Self.maximumFileBytes else {
+                problems.append("\(name): larger than \(Self.maximumFileBytes) bytes, which no catalog"
+                    + " file is; the whole file is skipped")
+                return []
+            }
             document = try JSONDecoder().decode(CatalogDocument.self, from: data)
         } catch {
             problems.append("\(name): \(CatalogDecoding.describe(error)); the whole file is skipped")
