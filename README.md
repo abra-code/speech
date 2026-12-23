@@ -17,6 +17,8 @@ can stream and voice-activity segmentation are all in place. Speech.app is
 built on this tool and ships separately. Post-processing and diarization are
 not here yet.
 
+**[See how Speech.app and this tool work - an interactive presentation](https://abracode.com/Projects/Speech/)**
+
 ## Build
 
     ./build.sh              # produces build/speech (arm64, ad-hoc signed), with
