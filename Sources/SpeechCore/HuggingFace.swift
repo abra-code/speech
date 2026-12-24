@@ -41,43 +41,54 @@ public struct HFRepoFile: Sendable, Equatable {
 }
 
 public enum HuggingFace {
-    /// Overridable so a test can point at a local server and so a mirror is a
-    /// configuration change rather than a code change.
+    /// Where every model is listed and downloaded from. Fixed in the code: no
+    /// environment variable moves it.
     ///
-    /// Restricted to TLS, with plain HTTP allowed only against loopback (which
-    /// is all a test seam needs). A 2 GB weights download has no signature over
-    /// it: only its length is checked against the listing (the object id decides
-    /// whether a partial file may be resumed, and is not compared with the bytes),
-    /// so letting an environment variable drop it to cleartext would hand anyone
-    /// on the path the ability to substitute the model.
-    public static var endpoint: URL {
-        if let raw = ProcessInfo.processInfo.environment["HF_ENDPOINT"],
-           let url = URL(string: raw), isAcceptableEndpoint(url) {
-            return url
+    /// A weights download has no signature over it: only its length is checked
+    /// against the listing (the object id decides whether a partial file may be
+    /// resumed, and is not compared with the bytes). Whoever could name another
+    /// server could therefore substitute the model, and an environment variable
+    /// is set by whatever started the process, not by the person running it.
+    public static let endpoint = URL(string: "https://huggingface.co")!
+
+    /// Variables that name a download address to other programs: `HF_ENDPOINT`
+    /// to Hugging Face's own tools (earlier versions of speech followed it too),
+    /// the other two to FluidAudio. speech follows none of them.
+    public static let ignoredEndpointVariables = ["HF_ENDPOINT", "REGISTRY_URL", "MODEL_REGISTRY_URL"]
+
+    /// One line for each of those variables that is set.
+    public static func ignoredEndpointNotices(in environment: [String: String]) -> [String] {
+        var lines: [String] = []
+        for variable in ignoredEndpointVariables {
+            guard let value = environment[variable], !value.isEmpty else {
+                continue
+            }
+            lines.append("\(variable) is set and not used: models are downloaded from \(endpoint.absoluteString) only")
         }
-        return URL(string: "https://huggingface.co")!
+        return lines
     }
 
-    static func isAcceptableEndpoint(_ url: URL) -> Bool {
-        switch url.scheme?.lowercased() {
-        case "https":
-            return url.host != nil
-        case "http":
-            let host = url.host?.lowercased()
-            return host == "localhost" || host == "127.0.0.1" || host == "::1"
-        default:
-            return false
+    /// Says those lines on standard error, once in a process, and only where a
+    /// download is at hand: the first time speech lists or downloads a
+    /// repository itself, and in `speech models download`. Not whenever an
+    /// engine is built, which would repeat the line on every run for someone
+    /// who keeps such a variable in their shell. A standard error that cannot
+    /// be written to is no reason to stop, so a failed write is ignored;
+    /// `write(_:)` would end the process with an exception.
+    public static let ignoredEndpointsNoted: Void = {
+        for line in ignoredEndpointNotices(in: ProcessInfo.processInfo.environment) {
+            try? FileHandle.standardError.write(contentsOf: Data(("speech: " + line + "\n").utf8))
         }
-    }
+    }()
 
     /// Whether a redirect from `original` to `target` may be followed.
     ///
-    /// The endpoint rule above holds only for the first request unless the
-    /// redirects are held to it as well: Hugging Face answers a download with a
-    /// redirect to its storage hosts, and a careless mirror could send the
-    /// client to plain http, where anyone on the path can substitute the file.
-    /// https is always fine; http only to loopback, and only when the endpoint
-    /// itself is a loopback http server (a local test or mirror).
+    /// The first request goes to `endpoint` over https, which settles nothing
+    /// unless the redirects are held to https as well: Hugging Face answers a
+    /// download with a redirect to its storage hosts, and one to plain http
+    /// would let anyone on the path substitute the file. https is always fine;
+    /// http only to loopback, and only when the request itself went to a
+    /// loopback http server, which only a test does.
     static func isAcceptableRedirect(from original: URL, to target: URL) -> Bool {
         switch target.scheme?.lowercased() {
         case "https":
@@ -155,6 +166,7 @@ public enum HuggingFace {
     /// reading the wrong field reports a 2 GB model as 130 bytes and would make
     /// every download fail its length check.
     public static func tree(repo: String, session: URLSession = .shared) async throws -> [HFRepoFile] {
+        _ = ignoredEndpointsNoted
         try validate(pathPart: repo, label: "repository")
         let url = treeURL(repo: repo)
         let data: Data
@@ -319,6 +331,7 @@ public enum HuggingFace {
         configuration: URLSessionConfiguration? = nil,
         progress: @escaping LoadProgressHandler
     ) async throws {
+        _ = ignoredEndpointsNoted
         try validate(pathPart: repo, label: "repository")
         try validate(pathPart: file, label: "file name")
         try await ResumableDownload(

@@ -342,6 +342,9 @@ private func modelsDownload(
         return
     }
 
+    // A download follows: say so now if a variable that names another server
+    // is set, whichever downloader the row uses.
+    _ = HuggingFace.ignoredEndpointsNoted
     try await engine.install { progress in
         sink.modelProgress(model: id, progress)
     }

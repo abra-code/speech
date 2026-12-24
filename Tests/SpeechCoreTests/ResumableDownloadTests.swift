@@ -455,15 +455,13 @@ struct ResumableDownloadTests {
         }
     }
 
-    @Test("only TLS endpoints are accepted, with loopback the exception")
-    func endpointScheme() {
-        #expect(HuggingFace.isAcceptableEndpoint(URL(string: "https://huggingface.co")!))
-        #expect(HuggingFace.isAcceptableEndpoint(URL(string: "http://localhost:8080")!))
-        #expect(HuggingFace.isAcceptableEndpoint(URL(string: "http://127.0.0.1:8080")!))
+    @Test("listing and download addresses are https at Hugging Face")
+    func endpointIsFixed() {
         // A 2 GB weights fetch has no signature over it beyond length and object
-        // id, so cleartext to an arbitrary host is not a supported mirror.
-        #expect(!HuggingFace.isAcceptableEndpoint(URL(string: "http://example.com")!))
-        #expect(!HuggingFace.isAcceptableEndpoint(URL(string: "file:///tmp")!))
-        #expect(!HuggingFace.isAcceptableEndpoint(URL(string: "ftp://example.com")!))
+        // id, so the address is fixed in the code. That no environment variable
+        // moves it is checked in a process of its own (FluidDownloadEndpointTests).
+        #expect(HuggingFace.endpoint.absoluteString == "https://huggingface.co")
+        #expect(HuggingFace.treeURL(repo: "org/name").host == "huggingface.co")
+        #expect(HuggingFace.resolveURL(repo: "org/name", file: "a.bin").scheme == "https")
     }
 }

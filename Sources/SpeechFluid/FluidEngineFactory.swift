@@ -74,6 +74,8 @@ public enum FluidEngineFactory {
         #if !arch(arm64)
         throw SpeechError.unavailable("FluidAudio engines need Apple Silicon")
         #else
+        // Before any engine exists, and so before FluidAudio can download.
+        _ = FluidDownloadEndpoint.applied
         switch spec.model {
         case "parakeet-v3":
             return ParakeetEngine(spec: spec, flavor: try ParakeetFlavor.parse(
