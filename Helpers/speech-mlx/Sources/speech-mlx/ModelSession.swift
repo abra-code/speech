@@ -37,6 +37,9 @@ enum ModelSessionError: Error, CustomStringConvertible {
     case unknownType(String)
     case missingTokenizer(String)
     case notLoaded
+    /// MLX itself refused something: an array of the wrong shape, a weights
+    /// file it cannot read, memory it could not get.
+    case mlx(op: String, message: String)
 
     var description: String {
         switch self {
@@ -50,7 +53,28 @@ enum ModelSessionError: Error, CustomStringConvertible {
                 + " install the row again so the tokenizer files come with the weights"
         case .notLoaded:
             return "no model is loaded"
+        case .mlx(let op, let message):
+            return "MLX failed during \(op): \(ModelSessionError.withoutSourcePlace(message))"
         }
+    }
+}
+
+extension ModelSessionError {
+    /// MLX ends its messages with where in its own source the error was raised
+    /// (" at /path/of/the/build/mlx/c/io.cpp:76"): a path on the machine that
+    /// built the helper, which tells the reader nothing about their model.
+    static func withoutSourcePlace(_ message: String) -> String {
+        guard let place = message.range(of: " at /", options: .backwards) else {
+            return message
+        }
+        let tail = message[place.upperBound...]
+        guard let colon = tail.lastIndex(of: ":"), !tail[tail.index(after: colon)...].isEmpty,
+              tail[tail.index(after: colon)...].allSatisfy({ $0.isASCII && $0.isNumber }),
+              !tail.contains(where: { $0.isNewline })
+        else {
+            return message
+        }
+        return String(message[..<place.lowerBound])
     }
 }
 
@@ -88,7 +112,39 @@ final class ModelSession {
         MLX.Memory.clearCache()
     }
 
+    // MLX reports its own errors (a weights file it cannot read, arrays whose
+    // shapes do not fit) through a handler, and with none installed it ends
+    // the process: the caller then sees a helper that died, not a model that
+    // failed to load. MLX's own weight readers install one themselves
+    // (measured: a damaged safetensors file comes back as `MLXError.caught`);
+    // `withError` here covers the rest of a load the same way. It collects the
+    // first such error and throws it when the block ends. The code inside runs
+    // on after the error with arrays that hold nothing, so what it built is
+    // dropped, and a failure that traps in Swift before the block ends still
+    // ends the process. `transcribe` has no such scope: an MLX error there
+    // still ends the helper, and the caller has to start a new one.
+
     func load(_ request: MLXRequest.Load) async throws -> MLXResponse.Loaded {
+        do {
+            return try await withError { errors in
+                do {
+                    return try await self.loadModel(request)
+                } catch {
+                    // `withError` lets an error thrown by the block pass as it
+                    // is. One thrown after an MLX error may only follow from
+                    // it (an empty array has the wrong shape), so the MLX
+                    // error is the one to report.
+                    try errors.check()
+                    throw error
+                }
+            }
+        } catch MLXError.caught(let message) {
+            unload()
+            throw ModelSessionError.mlx(op: "load", message: message)
+        }
+    }
+
+    private func loadModel(_ request: MLXRequest.Load) async throws -> MLXResponse.Loaded {
         unload()
         let directory = URL(fileURLWithPath: request.directory, isDirectory: true)
         let config = try Self.readConfig(in: directory)
