@@ -522,7 +522,16 @@ precheck_one() {
         _reverse_status=$?
     fi
     if [ "$_reverse_status" -eq 0 ]; then
-        say "  $_label: ALREADY IN $target_tag - delete the patch and its section in patches/transcribe.cpp/README.md"
+        if [ -n "$updating" ]; then
+            # The pin still names the older release, which does not carry the fix: with
+            # the patch deleted, a --no-update build of it would lack the fix and say
+            # nothing. The deletion belongs with the move of the pin.
+            say "  $_label: ALREADY IN $target_tag, the release this run updates to. The pinned $PINNED_TAG does not have it:"
+            say "      delete the patch and its section in patches/transcribe.cpp/README.md, then run the update again right away."
+            say "      Until PIN names $target_tag, a --no-update build is $PINNED_TAG WITHOUT this fix."
+        else
+            say "  $_label: ALREADY IN $target_tag - delete the patch and its section in patches/transcribe.cpp/README.md"
+        fi
     else
         say "  $_label: DOES NOT APPLY to $target_tag - rework it against that release"
     fi

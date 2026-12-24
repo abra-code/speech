@@ -97,6 +97,12 @@ clean tree and lists each one: `applies`, `DOES NOT APPLY` (rework it), or
 section above). On an update to a newer release, `PIN` keeps the old release
 until all of that is sorted out, so `./build.sh --no-update` keeps working.
 
+One case needs care. When the update finds a patch `ALREADY IN` the newer
+release, the pinned release still lacks that fix. Delete the patch and run the
+update again right away, so that `PIN` moves in the same change: between the
+two, a `--no-update` build is the old release without the fix, and nothing
+says so.
+
 To rework one:
 
 1. Clone the tag the failed run named (the pin, or the newer release on an
